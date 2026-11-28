@@ -36,8 +36,7 @@ workflow. No contained/sibling repository is modified.
 ## GNN selection and CI
 
 The canonical pin is [`gnn/upstream.json`](../../gnn/upstream.json), schema
-`gnn-importer-pin/v1`: v5.1.0, commit
-`75c834bd8519dc7b5adc4d24f16bf393cfd1ecdf`. See
+`gnn-importer-pin/v1` records the exact release tag and parser commit. See
 [`.github/GNN.md`](../../.github/GNN.md) for the exact parser and shipped models.
 
 An explicit `ON_POLICY_DISTILLATION_GNN_ROOT` selection is final; an empty value
@@ -86,9 +85,9 @@ and doubled-space ontology mutant remain unchanged in scope.
 
 `GNN_BOOTSTRAP` and `GNN_SOURCE_MANIFEST` must name independently frozen producer
 resources. Their source-owned SHA-256 identities are respectively
-`f638d4c01fe7de31e43d793e59bf382d0c3d1a82f365c59238334a2b40adfb37`
-and `43b33c0b2b40386afa3f306fec4cc13bc1fd7c3b570fbf11d5008bad5c8e6b51`.
-The complete v5.1.0 manifest covers 1232 files. The producer verifies source
+`e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2`
+and `74fe9edcefe7ef4c6fcdd56934bbcf5230bfef7eeab747836a0a016e64a8659b`.
+The complete v5.2.0 manifest covers 1254 files. The producer verifies source
 before imports, module ownership, and unchanged bytes at the verdict boundary.
 Missing or changed resources fail closed; no installed-runtime fallback or
 source-derived manifest is accepted. Hosted delivery requires these exact
@@ -97,12 +96,7 @@ manifest. A local conformance receipt does not establish hosted delivery.
 
 The workflow acquires both resources into its own ignored workspace output
 directory before any verdict and verifies their exact SHA-256 identities.
-Both HTTPS locators are pinned directly to producer resource-delivery commit
-`66d491f86895443cf588011cc6f40c37b8bae8fd`, under `interop/gnn_bootstrap.py`
-and `interop/v5.1.0-source-manifest.json`. This resource-only commit is not the
-parser pin: the original v5.1.0 parser remains at
-`75c834bd8519dc7b5adc4d24f16bf393cfd1ecdf`. No repository URL variables,
-fallback locators, alternate runtime, or generated replacement manifest are used.
+Both HTTPS locators are release assets covered by their reviewed hashes. The manifest identifies the same `v5.2.0` parser commit `4a7cccce6d4d7cb483f00323ec5cdd79300f3464` as the repository pin. The workflow uses the [public release](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/releases/tag/v5.2.0) for the bootstrap and manifest.
 Job-level paths use the permitted `github.workspace` context; `runner` is not
 available in `jobs.<job_id>.env`. The checkout and both resource paths stay
 bound across all arms.
