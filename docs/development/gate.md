@@ -86,8 +86,8 @@ and doubled-space ontology mutant remain unchanged in scope.
 `GNN_BOOTSTRAP` and `GNN_SOURCE_MANIFEST` must name independently frozen producer
 resources. Their source-owned SHA-256 identities are respectively
 `e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2`
-and `bbe4899b6c89b89bdb1f2be13c1200cca896c3dec3daaeff908709996f52ff9a`.
-The complete v5.2.1 manifest covers 1254 files. The producer verifies source
+and `d988e5828d013dcb29b38abacca62e3a15228d4fcb259fda92d82db4b0e34f37`.
+The complete v5.3.0 manifest covers 1256 files. The producer verifies source
 before imports, module ownership, and unchanged bytes at the verdict boundary.
 Missing or changed resources fail closed; no installed-runtime fallback or
 source-derived manifest is accepted. Hosted delivery requires these exact
@@ -96,7 +96,7 @@ manifest. A local conformance receipt does not establish hosted delivery.
 
 The workflow acquires both resources into its own ignored workspace output
 directory before any verdict and verifies their exact SHA-256 identities.
-Both HTTPS locators are release assets covered by their reviewed hashes. The manifest identifies the same `v5.2.1` parser commit `c0becd6aa1bf55e5b865c2fb96ae121232f2c6ca` as the repository pin. The workflow uses the [public release](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/releases/tag/v5.2.1) for the bootstrap and manifest.
+Both HTTPS locators are release assets covered by their reviewed hashes. The manifest identifies the same `v5.3.0` parser commit `8db7dab691a9707854f7aa9622b3e2c269383332` as the repository pin. The workflow uses the [public release](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/releases/tag/v5.3.0) for the bootstrap and manifest.
 Job-level paths use the permitted `github.workspace` context; `runner` is not
 available in `jobs.<job_id>.env`. The checkout and both resource paths stay
 bound across all arms.
