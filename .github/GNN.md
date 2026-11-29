@@ -12,8 +12,8 @@ The canonical pin file is [`../gnn/upstream.json`](../gnn/upstream.json), schema
 | Field | Value |
 | --- | --- |
 | `repository` | `https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation` |
-| `commit` | `4a7cccce6d4d7cb483f00323ec5cdd79300f3464` |
-| `tag` / `version` | `v5.2.0` / `5.2.0` |
+| `commit` | `c0becd6aa1bf55e5b865c2fb96ae121232f2c6ca` |
+| `tag` / `version` | `v5.2.1` / `5.2.1` |
 | `parser_module` / `parser_class` | `gnn.parsers.markdown_parser` / `MarkdownGNNParser` |
 
 `tests/test_gnn_upstream_conformance.py` pins the pin itself (`CANONICAL_TAG` /
@@ -71,7 +71,7 @@ The workflow sets `ON_POLICY_DISTILLATION_GNN_ROOT` at job level, so the `full`
 arm runs the conformance tests against the same checkout: an explicit selection
 makes an unavailable or divergent checkout a failure rather than a skip, and the
 90% coverage gate never silently loses the pinned-parser half. The arm also
-appends `gnn-version=5.2.0` to `$GITHUB_STEP_SUMMARY`, and prints the tag,
+appends `gnn-version=5.2.1` to `$GITHUB_STEP_SUMMARY`, and prints the tag,
 version, commit, and checkout path.
 
 ## Action pins
