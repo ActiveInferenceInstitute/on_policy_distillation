@@ -29,7 +29,7 @@ jobs:
       # unavailable or divergent checkout into a failure instead of a skip.
       ON_POLICY_DISTILLATION_GNN_ROOT: ${{ github.workspace }}/output/gnn-pin
       GNN_BOOTSTRAP: ${{ github.workspace }}/output/gnn-custody/gnn_bootstrap.py
-      GNN_SOURCE_MANIFEST: ${{ github.workspace }}/output/gnn-custody/v5.2.0-source-manifest.json
+      GNN_SOURCE_MANIFEST: ${{ github.workspace }}/output/gnn-custody/v5.2.1-source-manifest.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The typography contract renders the combined .tex and fails closed when
@@ -45,10 +45,10 @@ jobs:
       - name: Acquire independently frozen GNN producer resources
         run: |
           mkdir -p "$(dirname "$GNN_BOOTSTRAP")"
-          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 1048576 --output "$GNN_BOOTSTRAP" 'https://raw.githubusercontent.com/ActiveInferenceInstitute/Generalized_Notation_Notation/3af3c273f36c568a687d4bd5cd146ae1cbe71ea8/gnn_bootstrap.py'
-          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 1048576 --output "$GNN_SOURCE_MANIFEST" 'https://raw.githubusercontent.com/ActiveInferenceInstitute/Generalized_Notation_Notation/3af3c273f36c568a687d4bd5cd146ae1cbe71ea8/v5.2.0-source-manifest.json'
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 1048576 --output "$GNN_BOOTSTRAP" 'https://raw.githubusercontent.com/ActiveInferenceInstitute/Generalized_Notation_Notation/b0e32a9d20bf1bb973c70a1cdc30beb88fd758d7/gnn_bootstrap.py'
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 1048576 --output "$GNN_SOURCE_MANIFEST" 'https://raw.githubusercontent.com/ActiveInferenceInstitute/Generalized_Notation_Notation/b0e32a9d20bf1bb973c70a1cdc30beb88fd758d7/v5.2.1-source-manifest.json'
           printf '%s  %s\n' 'e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2' "$GNN_BOOTSTRAP" | sha256sum --check --strict
-          printf '%s  %s\n' '74fe9edcefe7ef4c6fcdd56934bbcf5230bfef7eeab747836a0a016e64a8659b' "$GNN_SOURCE_MANIFEST" | sha256sum --check --strict
+          printf '%s  %s\n' 'bbe4899b6c89b89bdb1f2be13c1200cca896c3dec3daaeff908709996f52ff9a' "$GNN_SOURCE_MANIFEST" | sha256sum --check --strict
       # Static checks: ruff plus a byte-compile of src, scripts, and tests.
       - run: uv run --extra dev python scripts/gate.py lint
       # Relative-link check over tracked Markdown plus the doc-contract tests.
