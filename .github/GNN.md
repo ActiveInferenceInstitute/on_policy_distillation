@@ -54,9 +54,12 @@ the specification syntax, not digest equality with the project parser.
 Check steps invoke arms of [`../scripts/gate.py`](../scripts/gate.py);
 setup remains in the workflow, and check argv is owned by the entry point.
 
-```
-uv run --extra dev python scripts/gate.py gnn     # provision/select + conformance tests
-uv run --extra dev python scripts/gate.py full    # release coverage gate, same checkout
+For local conformance, first save the independently frozen [bootstrap](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/854c4d8831c69bcf7be03c62bc3454c9f7be3147/gnn_bootstrap.py) and [source manifest](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/854c4d8831c69bcf7be03c62bc3454c9f7be3147/v5.3.0-source-manifest.json). Use the raw file bytes. The gate requires both selectors and verifies both SHA-256 digests before importing the parser. Keep them set for the coverage arm when running the [full gate sequence](../docs/development/gate.md#arms).
+
+```bash
+export GNN_BOOTSTRAP=/absolute/path/to/gnn_bootstrap.py
+export GNN_SOURCE_MANIFEST=/absolute/path/to/v5.3.0-source-manifest.json
+uv run --locked --extra dev python scripts/gate.py gnn
 ```
 
 The `gnn` and `full` arms honor an explicit `ON_POLICY_DISTILLATION_GNN_ROOT`
