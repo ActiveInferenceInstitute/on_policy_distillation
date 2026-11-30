@@ -99,7 +99,7 @@ manifest. A local conformance receipt does not establish hosted delivery.
 
 The workflow acquires both resources into its own ignored workspace output
 directory before any verdict and verifies their exact SHA-256 identities.
-Both HTTPS locators are release assets covered by their reviewed hashes. The manifest identifies the same `v5.3.0` parser commit `8db7dab691a9707854f7aa9622b3e2c269383332` as the repository pin. The workflow uses the [public release](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/releases/tag/v5.3.0) for the bootstrap and manifest.
+The workflow downloads both files from the [immutable producer custody commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/854c4d8831c69bcf7be03c62bc3454c9f7be3147). The manifest identifies the same `v5.3.0` parser commit `8db7dab691a9707854f7aa9622b3e2c269383332` as the repository pin. Follow the [local setup](../../.github/GNN.md#how-the-job-provisions-it) to supply the same files when running the gate outside CI.
 Job-level paths use the permitted `github.workspace` context; `runner` is not
 available in `jobs.<job_id>.env`. The checkout and both resource paths stay
 bound across all arms.
