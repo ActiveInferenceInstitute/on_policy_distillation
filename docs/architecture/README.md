@@ -18,7 +18,7 @@ rendering/reproducibility, method-inventory, and notation surfaces.
 
 - Implementation lives in [`../../src/`](../../src/), orchestration in
   [`../../scripts/`](../../scripts/), generated artifacts under
-  [`../../output/`](../../output/). These pages are documentation only.
+  `output/`. These pages are documentation only.
 - Counts and guarantees stated here are sourced from files in the repository.
   When a number is volatile (track count, theorem count), the manuscript reads
   it from a generated artifact, never from prose — see

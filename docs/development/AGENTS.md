@@ -9,7 +9,7 @@ extension recipes for this project. Documentation only.
 
 - Keep this directory documentation-only. Implementation belongs in
   [`../../src/`](../../src/), orchestration in [`../../scripts/`](../../scripts/),
-  and generated outputs in [`../../output/`](../../output/).
+  and generated outputs in `output/`.
 - These pages are a developer-facing companion to the reference contracts; do
   not duplicate [`../reference/configuration-and-extension.md`](../reference/configuration-and-extension.md)
   or [`../reference/rendering-reproducibility.md`](../reference/rendering-reproducibility.md)

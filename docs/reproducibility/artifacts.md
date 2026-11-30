@@ -1,6 +1,6 @@
 # Artifacts and determinism
 
-Everything under [`../../output/`](../../output/) is generated and
+A local build creates the Git-ignored `output/` directory. Its contents are
 regeneratable. Authored fragments and configuration are the only sources of
 truth; the producers turn them into deterministic data, figures, composed and
 hydrated Markdown, PDF, and web. The authoritative version of this contract is

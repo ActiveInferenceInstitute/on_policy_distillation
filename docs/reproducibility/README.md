@@ -33,4 +33,4 @@ Authored fragments and configuration produce deterministic data, figures,
 composed Markdown, hydrated Markdown, PDF, web, and copied root outputs.
 **Do not hand-edit generated artifacts to make a claim pass; regenerate the
 producer that owns the artifact.** Everything under
-[`../../output/`](../../output/) is regeneratable.
+`output/` is regeneratable.

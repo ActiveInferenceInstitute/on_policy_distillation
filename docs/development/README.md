@@ -36,7 +36,7 @@ uv run --extra dev python scripts/gate.py full
 
 - Business logic: [`../../src/`](../../src/) (see [`../../src/AGENTS.md`](../../src/AGENTS.md)).
 - Orchestration: [`../../scripts/`](../../scripts/) (see [`../../scripts/AGENTS.md`](../../scripts/AGENTS.md)).
-- Generated artifacts: [`../../output/`](../../output/) (regeneratable; see
+- Generated artifacts: `output/` (regeneratable; see
   [`../reproducibility/artifacts.md`](../reproducibility/artifacts.md)).
 - The full configuration/extension reference:
   [`../reference/configuration-and-extension.md`](../reference/configuration-and-extension.md).

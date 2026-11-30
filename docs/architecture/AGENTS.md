@@ -2,7 +2,7 @@
 
 `docs/architecture/` is documentation only. Keep business logic in
 [`../../src/`](../../src/), orchestration in [`../../scripts/`](../../scripts/),
-and generated artifacts under [`../../output/`](../../output/).
+and generated artifacts under `output/`.
 
 - These pages describe structure; the authoritative contracts live in
   [`../reference/rendering-reproducibility.md`](../reference/rendering-reproducibility.md)

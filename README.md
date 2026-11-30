@@ -71,14 +71,14 @@ uv run --extra dev python scripts/gate.py all      # the CI sequence: lint, docs
 writes, fixed-point validation, and tests that mutate shared generated
 artifacts) and `render_slow` (read-only but expensive render, animation,
 rollout, and large-compose checks). `full` is the release gate and remains
-authoritative. On a loaded machine run `scripts/run_tests_chunked.py` instead of
-`full` — a single pytest process can be killed under resource pressure (exit
-144); chunks survive.
+authoritative. Use [the chunked runner](scripts/run_tests_chunked.py) when
+resource pressure interrupts a single pytest process. The runner exits zero
+only when every chunk passes.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is one job whose
 steps are those arms, after one locked environment (`uv sync --locked --extra
-dev`): `lint`, `docs`, `gnn`, `chain`, `full`. The workflow never restates a
-command. The `gnn` arm provisions the revision pinned in
+dev`): `lint`, `docs`, `gnn`, `negative-controls`, `chain`, `full`. Each step
+calls the same gate entry point. The `gnn` arm provisions the revision pinned in
 [`gnn/upstream.json`](gnn/upstream.json) (public repository, exact SHA) into the
 job-level `ON_POLICY_DISTILLATION_GNN_ROOT` selection, so the coverage gate fails
 instead of skipping the conformance half; what it parses is recorded in

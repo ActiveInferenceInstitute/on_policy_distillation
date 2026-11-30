@@ -10,7 +10,7 @@ rendering reproducibility, replay expectations, and artifact provenance.
 
 - Keep this directory documentation-only. Implementation belongs in
   [`../../src/`](../../src/), orchestration in [`../../scripts/`](../../scripts/),
-  and generated outputs in [`../../output/`](../../output/).
+  and generated outputs in `output/`.
 - Treat [`method-inventory.md`](method-inventory.md) as generated. Update it
   with [`../../scripts/generate_method_inventory.py`](../../scripts/generate_method_inventory.py)
   and review the diff.

@@ -56,6 +56,9 @@ estate `setup-python-uv` composite action.
 
 ## GNN-FEP cutover — adopted
 
+The migration to v5.1.0 and the measurements below document an earlier
+checkout. [Current parser pin](../../gnn/upstream.json)
+
 The [GNN-FEP contract](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/main/docs/workflows/gnn-fep.md)
 gives pin reading, pin and pointer validation, and specification validation one
 home: `src/gnn/importers.py` in the pinned GNN revision. This member now calls
