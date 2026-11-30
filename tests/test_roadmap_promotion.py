@@ -550,9 +550,9 @@ def test_promotion_projection_preserves_canonical_model_and_generic_bindings(tmp
 def test_promoted_scripts_are_configured_between_validation_spine_and_hydration(project_root: Path) -> None:
     from orchestration.pipeline_manifest import DEFAULT_ANALYSIS_SCRIPTS
 
-    configured = yaml.safe_load((project_root / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8"))["analysis"][
-        "scripts"
-    ]
+    configured = yaml.safe_load((project_root / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8"))[
+        "analysis"
+    ]["scripts"]
     promoted = [
         "generate_toy_sweep_tracks.py",
         "generate_formal_interop_tracks.py",
@@ -646,7 +646,10 @@ def test_scholarship_matrix_has_row_level_negative_control(project_root: Path) -
     assert freshness["source_family"] == "opd_stabilization"
     assert freshness["method_role"] == "freshness_aware_long_horizon_opd"
     assert freshness["source_locator"] == "arXiv:2605.17862v1, Sections 3-4"
-    assert freshness["source_heading"] == "f-OPD: Stabilizing Long-Horizon On-Policy Distillation with Freshness-Aware Control"
+    assert (
+        freshness["source_heading"]
+        == "f-OPD: Stabilizing Long-Horizon On-Policy Distillation with Freshness-Aware Control"
+    )
     assert freshness["doi"] == "10.48550/arXiv.2605.17862"
     assert freshness["url"] == "https://arxiv.org/abs/2605.17862"
     assert freshness["arxiv_id"] == "2605.17862"
@@ -662,15 +665,12 @@ def test_scholarship_matrix_has_row_level_negative_control(project_root: Path) -
     assert pw_opsd["arxiv_id"] == "2605.21606"
 
     missing_new_source = json.loads(json.dumps(data))
-    missing_new_source["rows"] = [
-        row for row in missing_new_source["rows"] if row["citation_key"] != "liu2026pwopsd"
-    ]
+    missing_new_source["rows"] = [row for row in missing_new_source["rows"] if row["citation_key"] != "liu2026pwopsd"]
     missing_new_source["observed_sources"] = sorted(row["citation_key"] for row in missing_new_source["rows"])
     missing_new_source["source_count"] = len(missing_new_source["rows"])
     missing_new_source["all_expected_sources_present"] = True
     assert any(
-        "source set is incomplete" in issue
-        for issue in validate_scholarship_source_matrix_payload(missing_new_source)
+        "source set is incomplete" in issue for issue in validate_scholarship_source_matrix_payload(missing_new_source)
     )
 
     disconnected = json.loads(json.dumps(data))
@@ -678,8 +678,7 @@ def test_scholarship_matrix_has_row_level_negative_control(project_root: Path) -
     disconnected["rows"][0]["connected"] = True
     disconnected["all_sources_connected"] = True
     assert any(
-        "disconnected source rows" in issue
-        for issue in validate_scholarship_source_matrix_payload(disconnected)
+        "disconnected source rows" in issue for issue in validate_scholarship_source_matrix_payload(disconnected)
     )
 
 

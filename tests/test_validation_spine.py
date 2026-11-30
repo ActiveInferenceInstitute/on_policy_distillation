@@ -152,8 +152,12 @@ def test_reproducibility_replay_rejects_stale_saved_hash(project_root: Path) -> 
 
 
 def test_validation_spine_tracks_are_registered_and_bound(project_root: Path) -> None:
-    registry = yaml.safe_load((project_root / "docs" / "manuscript" / "sheaf" / "tracks.yaml").read_text(encoding="utf-8"))
-    manifest = yaml.safe_load((project_root / "docs" / "manuscript" / "sheaf" / "manifest.yaml").read_text(encoding="utf-8"))
+    registry = yaml.safe_load(
+        (project_root / "docs" / "manuscript" / "sheaf" / "tracks.yaml").read_text(encoding="utf-8")
+    )
+    manifest = yaml.safe_load(
+        (project_root / "docs" / "manuscript" / "sheaf" / "manifest.yaml").read_text(encoding="utf-8")
+    )
 
     assert {"provenance", "replay_matrix", "counterexample", "adversarial_audit"} <= set(registry["tracks"])
     by_id = {section["id"]: section for section in manifest["sections"]}
