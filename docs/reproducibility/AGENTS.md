@@ -10,7 +10,7 @@ only — the authoritative contract is
 
 - Keep this directory documentation-only. Producers live in
   [`../../scripts/`](../../scripts/), logic in [`../../src/`](../../src/),
-  outputs in [`../../output/`](../../output/).
+  outputs in `output/`.
 - Never instruct anyone to hand-edit a generated artifact to pass a claim.
   Regenerate the producer that owns the artifact; that is the whole contract.
 - Do not hard-code volatile counts or numbers. Hydrated values come from

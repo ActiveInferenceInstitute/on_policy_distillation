@@ -3,7 +3,7 @@
 - This directory is documentation-only. The models live in
   [`../../src/`](../../src/); orchestration lives in
   [`../../scripts/`](../../scripts/); generated numbers live in
-  [`../../output/`](../../output/).
+  `output/`.
 - Never hard-code measured values here. The manuscript hydrates tokens from
   `output/data/manuscript_variables.json`; these pages cite artifact paths
   instead. If you need a number, name the artifact, not the digits.
