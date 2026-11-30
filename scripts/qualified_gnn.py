@@ -14,8 +14,8 @@ import sys
 from types import ModuleType
 
 BOOTSTRAP_SHA256 = "e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2"
-SOURCE_MANIFEST_SHA256 = "d988e5828d013dcb29b38abacca62e3a15228d4fcb259fda92d82db4b0e34f37"
-PINNED_COMMIT = "8db7dab691a9707854f7aa9622b3e2c269383332"
+SOURCE_MANIFEST_SHA256 = "aa843ab98c383d08788c7372bc5fc50131c32d2ba58964154ace656489eee193"
+PINNED_COMMIT = "e2bba8ae2bb5c656558a59cfa5927229f3f4e436"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -48,14 +48,14 @@ def main(argv: list[str] | None = None) -> int:
     sys.modules[bootstrap.__name__] = bootstrap
     exec(compile(bootstrap_bytes, str(bootstrap_path), "exec", dont_inherit=True), bootstrap.__dict__)
     pin = bootstrap.read_pin(args.repo / "gnn/upstream.json")
-    if pin.commit != PINNED_COMMIT or pin.tag != "v5.3.0":
+    if pin.commit != PINNED_COMMIT or pin.tag != "v5.4.0":
         raise ValueError("consumer pin differs from the independently reviewed source manifest")
     source = args.source.resolve()
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(source / "src"))
     if args.action == "check":
         result = bootstrap.check_importer(
-            args.repo, expected_commit=PINNED_COMMIT, expected_tag="v5.3.0",
+            args.repo, expected_commit=PINNED_COMMIT, expected_tag="v5.4.0",
             require_pointer=True, pointer_workflow=args.workflow, pointer_job=args.job,
             source_manifest=manifest, source_manifest_sha256=SOURCE_MANIFEST_SHA256,
             package_root=source / "src/gnn", origin_mode="source",
