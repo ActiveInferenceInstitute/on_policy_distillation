@@ -89,8 +89,8 @@ and doubled-space ontology mutant remain unchanged in scope.
 `GNN_BOOTSTRAP` and `GNN_SOURCE_MANIFEST` must name independently frozen producer
 resources. Their source-owned SHA-256 identities are respectively
 `e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2`
-and `d988e5828d013dcb29b38abacca62e3a15228d4fcb259fda92d82db4b0e34f37`.
-The complete v5.3.0 manifest covers 1256 files. The producer verifies source
+and `aa843ab98c383d08788c7372bc5fc50131c32d2ba58964154ace656489eee193`.
+The complete v5.4.0 manifest covers 1256 files. The producer verifies source
 before imports, module ownership, and unchanged bytes at the verdict boundary.
 Missing or changed resources fail closed; no installed-runtime fallback or
 source-derived manifest is accepted. Hosted delivery requires these exact
@@ -99,7 +99,7 @@ manifest. A local conformance receipt does not establish hosted delivery.
 
 The workflow acquires both resources into its own ignored workspace output
 directory before any verdict and verifies their exact SHA-256 identities.
-Both HTTPS locators are release assets covered by their reviewed hashes. The manifest identifies the same `v5.3.0` parser commit `8db7dab691a9707854f7aa9622b3e2c269383332` as the repository pin. The workflow uses the [public release](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/releases/tag/v5.3.0) for the bootstrap and manifest.
+The workflow downloads both files from the [immutable producer custody commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/e0ea668cb11c2d941675c24f2c91a91368258901). The manifest identifies the same `v5.4.0` parser commit `e2bba8ae2bb5c656558a59cfa5927229f3f4e436` as the repository pin. Follow the [local setup](../../.github/GNN.md#how-the-job-provisions-it) to supply the same files when running the gate outside CI.
 Job-level paths use the permitted `github.workspace` context; `runner` is not
 available in `jobs.<job_id>.env`. The checkout and both resource paths stay
 bound across all arms.
