@@ -295,7 +295,9 @@ def test_composed_methods_sheaf_contains_figure_and_tables(tmp_path: Path) -> No
 def test_resolve_track_body_layers_report(project_root: Path) -> None:
     from manuscript.sheaf.renderers import resolve_track_body
 
-    manifest = load_manifest(project_root / "docs" / "manuscript" / "sheaf" / "manifest.yaml", project_root=project_root)
+    manifest = load_manifest(
+        project_root / "docs" / "manuscript" / "sheaf" / "manifest.yaml", project_root=project_root
+    )
     registry = load_track_registry(project_root / manifest.registry_path)
     section = next(s for s in manifest.sections if s.id == "methods_sheaf")
     rel = section.tracks["layers"]
