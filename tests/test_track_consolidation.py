@@ -337,10 +337,15 @@ def test_canonical_sheaf_negative_controls(project_root: Path) -> None:
     _assert_issue("artifact_license", _break_license, "unsafe artifacts")
 
     def _break_release_notes(data: dict) -> None:
-        assert data["all_notes_source_backed"] is False
-        data["all_notes_source_backed"] = True
+        if data["all_notes_source_backed"] is True:
+            assert data["rows"][0]["passed"] is True
+            data["rows"][0]["passed"] = False
+        else:
+            # Structurally valid cold artifacts can have deferred release notes.
+            assert data["all_notes_source_backed"] is False
+            data["all_notes_source_backed"] = True
 
-    assert _issues_after("release_notes", _break_release_notes)
+    assert "release_notes_evidence.json has unsupported notes" in _issues_after("release_notes", _break_release_notes)
 
     def _break_proof_dependency(data: dict) -> None:
         data["rows"][0]["linked"] = False
