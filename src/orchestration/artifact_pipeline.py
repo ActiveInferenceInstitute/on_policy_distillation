@@ -140,8 +140,10 @@ def hydrate_manuscript_fixed_point(
     max_passes: int = 4,
 ) -> dict[str, Path]:
     """Compose, hydrate, and regenerate semantic artifacts until validators converge."""
+    from roadmap_tracks.negative_controls import receipt_binding_scope
+
     root = project_root.resolve()
-    with artifact_lease(root):
+    with artifact_lease(root), receipt_binding_scope(root):
         paths: dict[str, Path] = {}
         remaining_issues: dict[str, list[str]] = {}
         previous_issues: dict[str, list[str]] | None = None
@@ -203,9 +205,7 @@ def hydrate_manuscript_fixed_point(
             previous_signature = signature
             previous_issues = {name: list(issues) for name, issues in remaining_issues.items()}
         else:
-            details = "; ".join(
-                f"{name}: {', '.join(issues)}" for name, issues in remaining_issues.items() if issues
-            )
+            details = "; ".join(f"{name}: {', '.join(issues)}" for name, issues in remaining_issues.items() if issues)
             raise RuntimeError(f"artifact fixed point did not converge after {max_passes} passes: {details}")
         return paths
 

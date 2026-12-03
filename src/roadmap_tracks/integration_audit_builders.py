@@ -323,7 +323,9 @@ def build_manuscript_token_provenance(project_root: Path) -> dict[str, Any]:
 
     variables = {**generate_variables(root, require_analysis_outputs=False), **variables}
     rows = []
-    paths = sorted((root / "docs" / "manuscript").glob("*.md")) + sorted((root / "docs" / "manuscript" / "sections").glob("**/*.md"))
+    paths = sorted((root / "docs" / "manuscript").glob("*.md")) + sorted(
+        (root / "docs" / "manuscript" / "sections").glob("**/*.md")
+    )
     excluded = {"AGENTS.md", "README.md", "SYNTAX.md", "preamble.md"}
     rendered_tokens: set[str] = set()
     for path in paths:
