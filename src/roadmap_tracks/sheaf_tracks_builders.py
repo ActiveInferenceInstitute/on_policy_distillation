@@ -232,7 +232,8 @@ def build_replay_matrix(project_root: Path) -> dict[str, Any]:
         outputs = sorted(rel for rel, producer in producers.items() if producer == script)
         if not outputs and script == "compose_manuscript.py":
             outputs = [
-                path.relative_to(root).as_posix() for path in sorted((root / "docs" / "manuscript").glob("[0-9][0-9]_*.md"))
+                path.relative_to(root).as_posix()
+                for path in sorted((root / "docs" / "manuscript").glob("[0-9][0-9]_*.md"))
             ]
         method = "subprocess_replay" if any(rel in replay_by_artifact for rel in outputs) else "artifact_fingerprint"
         checked_outputs = [rel for rel in outputs if rel not in cycle_excluded]
@@ -489,7 +490,9 @@ def build_model_checking_witnesses(project_root: Path) -> dict[str, Any]:
     )
     seen_ids = [str(row.get("id")) for row in rows]
     if len(seen_ids) != len(set(seen_ids)):
-        raise ValueError(f"duplicate model-checking witness ids: {sorted(set(i for i in seen_ids if seen_ids.count(i) > 1))}")
+        raise ValueError(
+            f"duplicate model-checking witness ids: {sorted(set(i for i in seen_ids if seen_ids.count(i) > 1))}"
+        )
     return {
         "schema": "template_active_inference.model_checking_witnesses.v1",
         "schema_version": CANONICAL_SCHEMA,
