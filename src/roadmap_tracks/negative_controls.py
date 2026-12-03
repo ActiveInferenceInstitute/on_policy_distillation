@@ -17,6 +17,9 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -200,11 +203,24 @@ def _digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _file_digest(path: Path) -> str:
+_FileIdentity = tuple[int, int, int, int, int]
+
+
+def _file_identity(status: os.stat_result) -> _FileIdentity:
+    return status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns, status.st_ctime_ns
+
+
+def _file_digest(path: Path, identities: dict[Path, _FileIdentity] | None = None) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
+        before = _file_identity(os.fstat(stream.fileno())) if identities is not None else None
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
+        if identities is not None:
+            after = _file_identity(os.fstat(stream.fileno()))
+            if before != after or after != _file_identity(path.stat()):
+                raise ValueError(f"evidence file changed while being read: {path}")
+            identities[path] = after
     return digest.hexdigest()
 
 
@@ -555,7 +571,7 @@ def case_definition(case: MutationCase) -> dict[str, Any]:
     return {**asdict(case), "nodeid": case.nodeid}
 
 
-def authored_binding(project_root: Path) -> dict[str, str]:
+def authored_binding(project_root: Path, identities: dict[Path, _FileIdentity] | None = None) -> dict[str, str]:
     root = project_root.resolve()
     paths: set[Path] = set()
     for directory in (
@@ -583,10 +599,10 @@ def authored_binding(project_root: Path) -> dict[str, str]:
     if not paths:
         raise ValueError("negative-control evidence requires the authored source/test/config tree")
     paths.add(root / "docs" / "manuscript" / "config.yaml")
-    return {path.relative_to(root).as_posix(): _file_digest(path) for path in sorted(paths)}
+    return {path.relative_to(root).as_posix(): _file_digest(path, identities) for path in sorted(paths)}
 
 
-def runtime_binding() -> dict[str, Any]:
+def runtime_binding(identities: dict[Path, _FileIdentity] | None = None) -> dict[str, Any]:
     """Bind executable, standard-library and installed dependency bytes, not versions alone."""
     files: set[Path] = {Path(sys.executable).resolve(strict=True)}
     library_directory = sysconfig.get_config_var("LIBDIR")
@@ -610,7 +626,7 @@ def runtime_binding() -> dict[str, Any]:
             path = Path(distribution.locate_file(entry))
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
                 files.add(path.resolve())
-    hashes = {str(path): _file_digest(path) for path in sorted(files)}
+    hashes = {str(path): _file_digest(path, identities) for path in sorted(files)}
     return {
         "executable": str(Path(sys.executable).absolute()),
         "version": sys.version,
@@ -623,8 +639,8 @@ def runtime_binding() -> dict[str, Any]:
     }
 
 
-def evidence_binding(project_root: Path) -> dict[str, Any]:
-    authored = authored_binding(project_root)
+def _authored_evidence(project_root: Path, identities: dict[Path, _FileIdentity] | None = None) -> dict[str, str]:
+    authored = authored_binding(project_root, identities)
     source = {
         path: digest for path, digest in authored.items() if path.startswith(("src/", "scripts/", "gnn/", "lean/"))
     }
@@ -635,8 +651,59 @@ def evidence_binding(project_root: Path) -> dict[str, Any]:
         "source_sha256": _digest(canonical_bytes(source)),
         "test_sha256": _digest(canonical_bytes(tests)),
         "config_sha256": _digest(canonical_bytes(config)),
-        "runtime_sha256": _digest(canonical_bytes(runtime_binding())),
     }
+
+
+def evidence_binding(project_root: Path, identities: dict[Path, _FileIdentity] | None = None) -> dict[str, str]:
+    return {
+        **_authored_evidence(project_root, identities),
+        "runtime_sha256": _digest(canonical_bytes(runtime_binding(identities))),
+    }
+
+
+@dataclass
+class _ReceiptBinding:
+    root: Path
+    first: tuple[dict[str, str], dict[Path, _FileIdentity]] | None = None
+
+    def current(self) -> dict[str, str]:
+        if self.first is None:
+            identities: dict[Path, _FileIdentity] = {}
+            binding = evidence_binding(self.root, identities)
+            self.first = binding, identities
+            return binding
+        previous, _ = self.first
+        binding = {**_authored_evidence(self.root), "runtime_sha256": previous["runtime_sha256"]}
+        if binding != previous:
+            raise ValueError("authored bytes changed during receipt verification")
+        return binding
+
+    def verify_unchanged(self) -> None:
+        if self.first is None:
+            return
+        identities: dict[Path, _FileIdentity] = {}
+        if (evidence_binding(self.root, identities), identities) != self.first:
+            raise RuntimeError("authored or runtime files changed during receipt verification")
+
+
+_RECEIPT_BINDING: ContextVar[_ReceiptBinding | None] = ContextVar("opd_receipt_binding", default=None)
+
+
+@contextmanager
+def receipt_binding_scope(project_root: Path) -> Iterator[None]:
+    """Reuse runtime hashing under one artifact lease, with full checks at the outer boundary."""
+    root = project_root.resolve()
+    active = _RECEIPT_BINDING.get()
+    if active is not None and active.root == root:
+        yield
+        return
+    scope = _ReceiptBinding(root)
+    token = _RECEIPT_BINDING.set(scope)
+    try:
+        yield
+        scope.verify_unchanged()
+    finally:
+        _RECEIPT_BINDING.reset(token)
 
 
 def _receipt_issues(
@@ -707,7 +774,8 @@ def load_receipts(project_root: Path) -> tuple[dict[str, dict[str, Any]], list[s
     if not paths:
         return receipts, issues
     try:
-        binding = evidence_binding(root)
+        scope = _RECEIPT_BINDING.get()
+        binding = scope.current() if scope is not None and scope.root == root else evidence_binding(root)
     except (OSError, ValueError, TypeError) as exc:
         return {}, [f"negative-control current source/runtime binding unavailable: {exc}"]
     seen: set[str] = set()

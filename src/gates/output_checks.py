@@ -1270,18 +1270,35 @@ def validate_outputs_selected_strict(
 def validate_outputs(
     project_root: Path, *, only: set[str] | None = None, require_observations: bool = True
 ) -> dict[str, bool]:
+    from orchestration.artifact_lock import artifact_lease
+    from roadmap_tracks.negative_controls import RECEIPT_DIRECTORY, receipt_binding_scope
+
     root = project_root.resolve()
-    if only is not None:
-        selected = set(only)
+    if not (root / RECEIPT_DIRECTORY).is_dir():
+        return _validate_outputs(root, only, require_observations=require_observations)
+    with artifact_lease(root), receipt_binding_scope(root):
+        return _validate_outputs(root, only, require_observations=require_observations)
+
+
+def _validate_outputs(root: Path, only: set[str] | None, *, require_observations: bool) -> dict[str, bool]:
+    if only is None:
+        return _validate_outputs_full(root, require_observations=require_observations)
+    selected = set(only)
+    selected_checks: dict[str, bool] = {}
+    if selected <= SUPPORTED_SELECTED_OUTPUT_CHECKS:
         selected_checks = _validate_outputs_selected(root, selected, require_observations=require_observations)
         if selected <= set(selected_checks):
             return selected_checks
-        full = _validate_outputs_full(root, require_observations=require_observations)
-        unsupported = selected - set(full) - set(selected_checks)
-        if unsupported:
-            raise KeyError(f"unsupported output check keys: {sorted(unsupported)}")
-        return {key: full.get(key, selected_checks.get(key, False)) for key in selected}
-    return _validate_outputs_full(root, require_observations=require_observations)
+    # When a caller requests a full-only key, the full results already cover
+    # overlapping checks. Evaluate only selected keys that it did not return.
+    full = _validate_outputs_full(root, require_observations=require_observations)
+    remaining = selected - full.keys() - selected_checks.keys()
+    if remaining:
+        selected_checks.update(_validate_outputs_selected(root, remaining, require_observations=require_observations))
+    unsupported = selected - full.keys() - selected_checks.keys()
+    if unsupported:
+        raise KeyError(f"unsupported output check keys: {sorted(unsupported)}")
+    return {key: full.get(key, selected_checks.get(key, False)) for key in selected}
 
 
 def _validate_outputs_full(project_root: Path, *, require_observations: bool = True) -> dict[str, bool]:
