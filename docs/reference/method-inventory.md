@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1134
+Total documented definitions: 1141
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -529,7 +529,8 @@ Total documented definitions: 1134
 | 1050 | `function` | `_validate_outputs_selected` | inventory fallback | Inventory fallback for function `_validate_outputs_selected` defined at `src/gates/output_checks.py:1050`. |
 | 1247 | `function` | `validate_outputs_selected_strict` | docstring | Validate selected output keys without falling back to the full gate. |
 | 1270 | `function` | `validate_outputs` | inventory fallback | Inventory fallback for function `validate_outputs` defined at `src/gates/output_checks.py:1270`. |
-| 1287 | `function` | `_validate_outputs_full` | inventory fallback | Inventory fallback for function `_validate_outputs_full` defined at `src/gates/output_checks.py:1287`. |
+| 1283 | `function` | `_validate_outputs` | inventory fallback | Inventory fallback for function `_validate_outputs` defined at `src/gates/output_checks.py:1283`. |
+| 1304 | `function` | `_validate_outputs_full` | inventory fallback | Inventory fallback for function `_validate_outputs_full` defined at `src/gates/output_checks.py:1304`. |
 
 ## `src/gnn/concordance.py`
 
@@ -896,7 +897,7 @@ Total documented definitions: 1134
 | 113 | `function` | `_sha256_file` | inventory fallback | Inventory fallback for function `_sha256_file` defined at `src/orchestration/artifact_pipeline.py:113`. |
 | 121 | `function` | `_artifact_content_signature` | docstring | Return content hashes for the files touched in one fixed-point pass. |
 | 136 | `function` | `hydrate_manuscript_fixed_point` | docstring | Compose, hydrate, and regenerate semantic artifacts until validators converge. |
-| 211 | `function` | `refresh_gate_artifacts` | docstring | Refresh the full artifact surface required by output and manuscript gates. |
+| 213 | `function` | `refresh_gate_artifacts` | docstring | Refresh the full artifact surface required by output and manuscript gates. |
 
 ## `src/orchestration/coverage_pipeline.py`
 
@@ -1020,29 +1021,35 @@ Total documented definitions: 1134
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 41 | `class` | `MutationCase` | inventory fallback | Inventory fallback for class `MutationCase` defined at `src/roadmap_tracks/negative_controls.py:41`. |
-| 48 | `function` | `MutationCase.nodeid` | inventory fallback | Inventory fallback for function `MutationCase.nodeid` defined at `src/roadmap_tracks/negative_controls.py:48`. |
-| 195 | `function` | `canonical_bytes` | inventory fallback | Inventory fallback for function `canonical_bytes` defined at `src/roadmap_tracks/negative_controls.py:195`. |
-| 199 | `function` | `_digest` | inventory fallback | Inventory fallback for function `_digest` defined at `src/roadmap_tracks/negative_controls.py:199`. |
-| 203 | `function` | `_file_digest` | inventory fallback | Inventory fallback for function `_file_digest` defined at `src/roadmap_tracks/negative_controls.py:203`. |
-| 211 | `function` | `_unique_object` | inventory fallback | Inventory fallback for function `_unique_object` defined at `src/roadmap_tracks/negative_controls.py:211`. |
-| 220 | `function` | `_read_object` | inventory fallback | Inventory fallback for function `_read_object` defined at `src/roadmap_tracks/negative_controls.py:220`. |
-| 227 | `function` | `_fixture_payloads` | docstring | Finite validator inputs, not measurements or release certificates. |
-| 380 | `function` | `case_inputs` | docstring | Return the exact baseline and mutated bytes consumed by a registered node. |
-| 550 | `function` | `input_binding` | inventory fallback | Inventory fallback for function `input_binding` defined at `src/roadmap_tracks/negative_controls.py:550`. |
-| 554 | `function` | `case_definition` | inventory fallback | Inventory fallback for function `case_definition` defined at `src/roadmap_tracks/negative_controls.py:554`. |
-| 558 | `function` | `authored_binding` | inventory fallback | Inventory fallback for function `authored_binding` defined at `src/roadmap_tracks/negative_controls.py:558`. |
-| 589 | `function` | `runtime_binding` | docstring | Bind executable, standard-library and installed dependency bytes, not versions alone. |
-| 626 | `function` | `evidence_binding` | inventory fallback | Inventory fallback for function `evidence_binding` defined at `src/roadmap_tracks/negative_controls.py:626`. |
-| 642 | `function` | `_receipt_issues` | inventory fallback | Inventory fallback for function `_receipt_issues` defined at `src/roadmap_tracks/negative_controls.py:642`. |
-| 702 | `function` | `load_receipts` | inventory fallback | Inventory fallback for function `load_receipts` defined at `src/roadmap_tracks/negative_controls.py:702`. |
-| 742 | `function` | `counterexample_payload` | docstring | Read existing evidence; never launch a test or infer an observation. |
-| 747 | `function` | `_matrix_from_receipts` | inventory fallback | Inventory fallback for function `_matrix_from_receipts` defined at `src/roadmap_tracks/negative_controls.py:747`. |
-| 784 | `function` | `adversarial_payload` | inventory fallback | Inventory fallback for function `adversarial_payload` defined at `src/roadmap_tracks/negative_controls.py:784`. |
-| 815 | `function` | `validate_observation_payload` | inventory fallback | Inventory fallback for function `validate_observation_payload` defined at `src/roadmap_tracks/negative_controls.py:815`. |
-| 844 | `function` | `pytest_runtest_logreport` | inventory fallback | Inventory fallback for function `pytest_runtest_logreport` defined at `src/roadmap_tracks/negative_controls.py:844`. |
-| 852 | `function` | `pytest_sessionfinish` | inventory fallback | Inventory fallback for function `pytest_sessionfinish` defined at `src/roadmap_tracks/negative_controls.py:852`. |
-| 867 | `function` | `record_negative_controls` | docstring | Execute isolated nodes; nonpassing attempts can never leave a prior green receipt current. |
+| 44 | `class` | `MutationCase` | inventory fallback | Inventory fallback for class `MutationCase` defined at `src/roadmap_tracks/negative_controls.py:44`. |
+| 51 | `function` | `MutationCase.nodeid` | inventory fallback | Inventory fallback for function `MutationCase.nodeid` defined at `src/roadmap_tracks/negative_controls.py:51`. |
+| 198 | `function` | `canonical_bytes` | inventory fallback | Inventory fallback for function `canonical_bytes` defined at `src/roadmap_tracks/negative_controls.py:198`. |
+| 202 | `function` | `_digest` | inventory fallback | Inventory fallback for function `_digest` defined at `src/roadmap_tracks/negative_controls.py:202`. |
+| 209 | `function` | `_file_identity` | inventory fallback | Inventory fallback for function `_file_identity` defined at `src/roadmap_tracks/negative_controls.py:209`. |
+| 213 | `function` | `_file_digest` | inventory fallback | Inventory fallback for function `_file_digest` defined at `src/roadmap_tracks/negative_controls.py:213`. |
+| 227 | `function` | `_unique_object` | inventory fallback | Inventory fallback for function `_unique_object` defined at `src/roadmap_tracks/negative_controls.py:227`. |
+| 236 | `function` | `_read_object` | inventory fallback | Inventory fallback for function `_read_object` defined at `src/roadmap_tracks/negative_controls.py:236`. |
+| 243 | `function` | `_fixture_payloads` | docstring | Finite validator inputs, not measurements or release certificates. |
+| 396 | `function` | `case_inputs` | docstring | Return the exact baseline and mutated bytes consumed by a registered node. |
+| 566 | `function` | `input_binding` | inventory fallback | Inventory fallback for function `input_binding` defined at `src/roadmap_tracks/negative_controls.py:566`. |
+| 570 | `function` | `case_definition` | inventory fallback | Inventory fallback for function `case_definition` defined at `src/roadmap_tracks/negative_controls.py:570`. |
+| 574 | `function` | `authored_binding` | inventory fallback | Inventory fallback for function `authored_binding` defined at `src/roadmap_tracks/negative_controls.py:574`. |
+| 605 | `function` | `runtime_binding` | docstring | Bind executable, standard-library and installed dependency bytes, not versions alone. |
+| 642 | `function` | `_authored_evidence` | inventory fallback | Inventory fallback for function `_authored_evidence` defined at `src/roadmap_tracks/negative_controls.py:642`. |
+| 657 | `function` | `evidence_binding` | inventory fallback | Inventory fallback for function `evidence_binding` defined at `src/roadmap_tracks/negative_controls.py:657`. |
+| 665 | `class` | `_ReceiptBinding` | inventory fallback | Inventory fallback for class `_ReceiptBinding` defined at `src/roadmap_tracks/negative_controls.py:665`. |
+| 669 | `function` | `_ReceiptBinding.current` | inventory fallback | Inventory fallback for function `_ReceiptBinding.current` defined at `src/roadmap_tracks/negative_controls.py:669`. |
+| 681 | `function` | `_ReceiptBinding.verify_unchanged` | inventory fallback | Inventory fallback for function `_ReceiptBinding.verify_unchanged` defined at `src/roadmap_tracks/negative_controls.py:681`. |
+| 693 | `function` | `receipt_binding_scope` | docstring | Reuse runtime hashing under one artifact lease, with full checks at the outer boundary. |
+| 709 | `function` | `_receipt_issues` | inventory fallback | Inventory fallback for function `_receipt_issues` defined at `src/roadmap_tracks/negative_controls.py:709`. |
+| 769 | `function` | `load_receipts` | inventory fallback | Inventory fallback for function `load_receipts` defined at `src/roadmap_tracks/negative_controls.py:769`. |
+| 810 | `function` | `counterexample_payload` | docstring | Read existing evidence; never launch a test or infer an observation. |
+| 815 | `function` | `_matrix_from_receipts` | inventory fallback | Inventory fallback for function `_matrix_from_receipts` defined at `src/roadmap_tracks/negative_controls.py:815`. |
+| 852 | `function` | `adversarial_payload` | inventory fallback | Inventory fallback for function `adversarial_payload` defined at `src/roadmap_tracks/negative_controls.py:852`. |
+| 883 | `function` | `validate_observation_payload` | inventory fallback | Inventory fallback for function `validate_observation_payload` defined at `src/roadmap_tracks/negative_controls.py:883`. |
+| 912 | `function` | `pytest_runtest_logreport` | inventory fallback | Inventory fallback for function `pytest_runtest_logreport` defined at `src/roadmap_tracks/negative_controls.py:912`. |
+| 920 | `function` | `pytest_sessionfinish` | inventory fallback | Inventory fallback for function `pytest_sessionfinish` defined at `src/roadmap_tracks/negative_controls.py:920`. |
+| 935 | `function` | `record_negative_controls` | docstring | Execute isolated nodes; nonpassing attempts can never leave a prior green receipt current. |
 
 ## `src/roadmap_tracks/scholarship/matrix.py`
 
@@ -1805,7 +1812,7 @@ Total documented definitions: 1134
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 16 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/validate_outputs.py:16`. |
+| 19 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/validate_outputs.py:19`. |
 
 ## `scripts/z_generate_manuscript_variables.py`
 

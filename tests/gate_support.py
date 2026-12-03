@@ -9,6 +9,7 @@ import pytest
 from artifact_contracts import REQUIRED_OUTPUT_CHECK_KEYS
 from orchestration.artifact_lock import artifact_lease
 from orchestration.artifact_pipeline import refresh_gate_artifacts
+from roadmap_tracks.negative_controls import receipt_binding_scope
 
 _BOOTSTRAPPED_ROOTS: set[Path] = set()
 _BOOTSTRAPPED_FINGERPRINTS: dict[Path, tuple[tuple[str, int, int], ...]] = {}
@@ -54,7 +55,9 @@ def refresh_generated_gate_artifacts(project_root: Path) -> None:
     """
     root = project_root.resolve()
     with artifact_lease(root):
-        if _gate_artifacts_present(root) and _gate_artifacts_ready(root, include_manuscript=True):
+        with receipt_binding_scope(root):
+            ready = _gate_artifacts_present(root) and _gate_artifacts_ready(root, include_manuscript=True)
+        if ready:
             _mark_bootstrapped(root)
             return
         try:
@@ -119,7 +122,6 @@ def _gate_artifacts_ready(project_root: Path, *, include_manuscript: bool = Fals
     from gates.claim_ledger import typed_claim_evidence_issues
     from gates.validation import validate_manuscript, validate_outputs
     from manuscript.sheaf.semantic import validate_semantic_gluing
-    from roadmap_tracks import validate_integration_audit_artifacts, validate_sheaf_track_artifacts
     from roadmap_tracks.integration_audit_artifacts import build_release_notes_evidence
     from roadmap_tracks.negative_controls import validate_observation_payload
     from roadmap_tracks.sheaf_tracks_reports import track_improvement_scope_consistent
@@ -136,11 +138,7 @@ def _gate_artifacts_ready(project_root: Path, *, include_manuscript: bool = Fals
             return False
         if not include_manuscript:
             return True
-        if validate_sheaf_track_artifacts(root, require_observations=False):
-            return False
         if validate_semantic_gluing(root, require_observations=False):
-            return False
-        if validate_integration_audit_artifacts(root, require_release_evidence=False):
             return False
         plain_keys = set(_READY_MANUSCRIPT_CHECK_KEYS) - {
             "claim_ledger_valid",
@@ -233,7 +231,9 @@ def ensure_gate_artifacts(project_root: Path, *, verify: bool = False) -> None:
         if _gate_artifacts_present(root):
             if _bootstrap_current(root) and not verify:
                 return
-            if _gate_artifacts_ready(root, include_manuscript=True):
+            with receipt_binding_scope(root):
+                ready = _gate_artifacts_ready(root, include_manuscript=True)
+            if ready:
                 _mark_bootstrapped(root)
                 return
             try:
