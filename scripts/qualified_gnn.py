@@ -56,10 +56,16 @@ def main(argv: list[str] | None = None) -> int:
     sys.path.insert(0, str(source / "src"))
     if args.action == "check":
         result = bootstrap.check_importer(
-            args.repo, expected_commit=PINNED_COMMIT, expected_tag="v5.4.0",
-            require_pointer=True, pointer_workflow=args.workflow, pointer_job=args.job,
-            source_manifest=manifest, source_manifest_sha256=SOURCE_MANIFEST_SHA256,
-            package_root=source / "src/gnn", origin_mode="source",
+            args.repo,
+            expected_commit=PINNED_COMMIT,
+            expected_tag="v5.4.0",
+            require_pointer=True,
+            pointer_workflow=args.workflow,
+            pointer_job=args.job,
+            source_manifest=manifest,
+            source_manifest_sha256=SOURCE_MANIFEST_SHA256,
+            package_root=source / "src/gnn",
+            origin_mode="source",
         )
         status = 0 if result["ok"] and result["qualified"] else 1
     else:
