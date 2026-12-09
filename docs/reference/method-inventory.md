@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1141
+Total documented definitions: 1145
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -543,12 +543,15 @@ Total documented definitions: 1141
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 14 | `class` | `GnnVariable` | inventory fallback | Inventory fallback for class `GnnVariable` defined at `src/gnn/model.py:14`. |
-| 22 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/gnn/model.py:22`. |
-| 30 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/gnn/model.py:30`. |
-| 38 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/gnn/model.py:38`. |
-| 50 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/gnn/model.py:50`. |
-| 55 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/gnn/model.py:55`. |
+| 13 | `function` | `_declared_shapes` | docstring | The declared shape and, when it ends in singleton axes, its written alias. |
+| 27 | `function` | `_conform_value` | docstring | Conform one parsed parameter value to its declaration the way GNN v6 does. |
+| 59 | `class` | `GnnVariable` | docstring | A declared variable and its declared initial value. |
+| 74 | `function` | `GnnVariable.__post_init__` | inventory fallback | Inventory fallback for function `GnnVariable.__post_init__` defined at `src/gnn/model.py:74`. |
+| 79 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/gnn/model.py:79`. |
+| 87 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/gnn/model.py:87`. |
+| 95 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/gnn/model.py:95`. |
+| 107 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/gnn/model.py:107`. |
+| 112 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/gnn/model.py:112`. |
 
 ## `src/gnn/parser.py`
 
@@ -1034,22 +1037,23 @@ Total documented definitions: 1141
 | 566 | `function` | `input_binding` | inventory fallback | Inventory fallback for function `input_binding` defined at `src/roadmap_tracks/negative_controls.py:566`. |
 | 570 | `function` | `case_definition` | inventory fallback | Inventory fallback for function `case_definition` defined at `src/roadmap_tracks/negative_controls.py:570`. |
 | 574 | `function` | `authored_binding` | inventory fallback | Inventory fallback for function `authored_binding` defined at `src/roadmap_tracks/negative_controls.py:574`. |
-| 605 | `function` | `runtime_binding` | docstring | Bind executable, standard-library and installed dependency bytes, not versions alone. |
-| 642 | `function` | `_authored_evidence` | inventory fallback | Inventory fallback for function `_authored_evidence` defined at `src/roadmap_tracks/negative_controls.py:642`. |
-| 657 | `function` | `evidence_binding` | inventory fallback | Inventory fallback for function `evidence_binding` defined at `src/roadmap_tracks/negative_controls.py:657`. |
-| 665 | `class` | `_ReceiptBinding` | inventory fallback | Inventory fallback for class `_ReceiptBinding` defined at `src/roadmap_tracks/negative_controls.py:665`. |
-| 669 | `function` | `_ReceiptBinding.current` | inventory fallback | Inventory fallback for function `_ReceiptBinding.current` defined at `src/roadmap_tracks/negative_controls.py:669`. |
-| 681 | `function` | `_ReceiptBinding.verify_unchanged` | inventory fallback | Inventory fallback for function `_ReceiptBinding.verify_unchanged` defined at `src/roadmap_tracks/negative_controls.py:681`. |
-| 693 | `function` | `receipt_binding_scope` | docstring | Reuse runtime hashing under one artifact lease, with full checks at the outer boundary. |
-| 709 | `function` | `_receipt_issues` | inventory fallback | Inventory fallback for function `_receipt_issues` defined at `src/roadmap_tracks/negative_controls.py:709`. |
-| 769 | `function` | `load_receipts` | inventory fallback | Inventory fallback for function `load_receipts` defined at `src/roadmap_tracks/negative_controls.py:769`. |
-| 810 | `function` | `counterexample_payload` | docstring | Read existing evidence; never launch a test or infer an observation. |
-| 815 | `function` | `_matrix_from_receipts` | inventory fallback | Inventory fallback for function `_matrix_from_receipts` defined at `src/roadmap_tracks/negative_controls.py:815`. |
-| 852 | `function` | `adversarial_payload` | inventory fallback | Inventory fallback for function `adversarial_payload` defined at `src/roadmap_tracks/negative_controls.py:852`. |
-| 883 | `function` | `validate_observation_payload` | inventory fallback | Inventory fallback for function `validate_observation_payload` defined at `src/roadmap_tracks/negative_controls.py:883`. |
-| 912 | `function` | `pytest_runtest_logreport` | inventory fallback | Inventory fallback for function `pytest_runtest_logreport` defined at `src/roadmap_tracks/negative_controls.py:912`. |
-| 920 | `function` | `pytest_sessionfinish` | inventory fallback | Inventory fallback for function `pytest_sessionfinish` defined at `src/roadmap_tracks/negative_controls.py:920`. |
-| 935 | `function` | `record_negative_controls` | docstring | Execute isolated nodes; nonpassing attempts can never leave a prior green receipt current. |
+| 608 | `function` | `_runtime_digest` | docstring | Hash a runtime file once per device/inode/size/mtime/ctime identity. |
+| 633 | `function` | `runtime_binding` | docstring | Bind executable, standard-library and installed dependency bytes, not versions alone. |
+| 670 | `function` | `_authored_evidence` | inventory fallback | Inventory fallback for function `_authored_evidence` defined at `src/roadmap_tracks/negative_controls.py:670`. |
+| 685 | `function` | `evidence_binding` | inventory fallback | Inventory fallback for function `evidence_binding` defined at `src/roadmap_tracks/negative_controls.py:685`. |
+| 693 | `class` | `_ReceiptBinding` | inventory fallback | Inventory fallback for class `_ReceiptBinding` defined at `src/roadmap_tracks/negative_controls.py:693`. |
+| 697 | `function` | `_ReceiptBinding.current` | inventory fallback | Inventory fallback for function `_ReceiptBinding.current` defined at `src/roadmap_tracks/negative_controls.py:697`. |
+| 709 | `function` | `_ReceiptBinding.verify_unchanged` | inventory fallback | Inventory fallback for function `_ReceiptBinding.verify_unchanged` defined at `src/roadmap_tracks/negative_controls.py:709`. |
+| 721 | `function` | `receipt_binding_scope` | docstring | Reuse runtime hashing under one artifact lease, with full checks at the outer boundary. |
+| 737 | `function` | `_receipt_issues` | inventory fallback | Inventory fallback for function `_receipt_issues` defined at `src/roadmap_tracks/negative_controls.py:737`. |
+| 797 | `function` | `load_receipts` | inventory fallback | Inventory fallback for function `load_receipts` defined at `src/roadmap_tracks/negative_controls.py:797`. |
+| 838 | `function` | `counterexample_payload` | docstring | Read existing evidence; never launch a test or infer an observation. |
+| 843 | `function` | `_matrix_from_receipts` | inventory fallback | Inventory fallback for function `_matrix_from_receipts` defined at `src/roadmap_tracks/negative_controls.py:843`. |
+| 880 | `function` | `adversarial_payload` | inventory fallback | Inventory fallback for function `adversarial_payload` defined at `src/roadmap_tracks/negative_controls.py:880`. |
+| 911 | `function` | `validate_observation_payload` | inventory fallback | Inventory fallback for function `validate_observation_payload` defined at `src/roadmap_tracks/negative_controls.py:911`. |
+| 940 | `function` | `pytest_runtest_logreport` | inventory fallback | Inventory fallback for function `pytest_runtest_logreport` defined at `src/roadmap_tracks/negative_controls.py:940`. |
+| 948 | `function` | `pytest_sessionfinish` | inventory fallback | Inventory fallback for function `pytest_sessionfinish` defined at `src/roadmap_tracks/negative_controls.py:948`. |
+| 963 | `function` | `record_negative_controls` | docstring | Execute isolated nodes; nonpassing attempts can never leave a prior green receipt current. |
 
 ## `src/roadmap_tracks/scholarship/matrix.py`
 
