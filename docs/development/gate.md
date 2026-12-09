@@ -10,6 +10,10 @@ uv run --extra dev python scripts/gate.py --list   # authoritative command listi
 uv run --extra dev python scripts/gate.py all      # CI sequence (includes the long full lane)
 ```
 
+`.python-version` pins CPython 3.14, the interpreter CI installs. Keep the two
+equal: without the pin, `uv` picks the newest installed interpreter, and the
+locked `jaxlib` has no wheel for CPython 3.15, so `uv sync --locked` fails there.
+
 ## Arms
 
 | Arm | Contract |
