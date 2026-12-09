@@ -58,8 +58,8 @@ SHIPPED_SPECS = sorted(GNN_DIR.glob("*.gnn.md"))
 
 #: The canonical workstream pin. Bumping it is a deliberate act: this test pins
 #: the pin, so a silent re-pin cannot pass unnoticed.
-CANONICAL_TAG = "v5.4.0"
-CANONICAL_COMMIT = "e2bba8ae2bb5c656558a59cfa5927229f3f4e436"
+CANONICAL_TAG = "v6.0.0"
+CANONICAL_COMMIT = "574a43ed25670d52e1e6c0a8418ab25cb2f47041"
 
 
 def _pin() -> dict[str, Any]:
@@ -163,8 +163,18 @@ def upstream_run(tmp_path_factory: pytest.TempPathFactory) -> UpstreamRun:
     )
 
 
+def _manifest_file_count() -> int:
+    """File count recorded by the independently frozen v6 source manifest.
+
+    The count is a property of the reviewed manifest, not of this repository;
+    reading it here keeps the assertion tied to the resource it describes.
+    """
+    manifest = json.loads(Path(os.environ["GNN_SOURCE_MANIFEST"]).read_text(encoding="utf-8"))
+    return len(manifest["files"])
+
+
 def test_pin_file_names_the_canonical_release() -> None:
-    """The shipped pin is the canonical workstream pin (v5.4.0)."""
+    """The shipped pin is the canonical workstream pin (v6.0.0)."""
     pin = _pin()
     assert pin["tag"] == CANONICAL_TAG
     assert pin["commit"] == CANONICAL_COMMIT
@@ -191,8 +201,8 @@ def test_upstream_parser_ran_from_the_pinned_commit(upstream_run: UpstreamRun) -
     assert parser_info["gnn_version"] == upstream_run.pin["version"]
     qualification = upstream_run.payload["source_qualification"]
     assert qualification["ok"] is qualification["imports_verified"] is True
-    assert qualification["manifest_sha256"] == "aa843ab98c383d08788c7372bc5fc50131c32d2ba58964154ace656489eee193"
-    assert qualification["file_count"] == 1256
+    assert qualification["manifest_sha256"] == "2913aceadb5d3396b718cef1f4185bd9e0eff4fd85c141167a4ec3cfbc1e5d03"
+    assert qualification["file_count"] == _manifest_file_count()
 
 
 def test_upstream_parser_accepts_every_shipped_spec(upstream_run: UpstreamRun) -> None:

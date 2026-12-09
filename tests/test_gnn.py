@@ -81,6 +81,43 @@ def test_gnn_roundtrip_detects_lossy_payload(project_root: Path) -> None:
     assert roundtrip_payload_lossless(corrupted) is False
 
 
+def test_initial_parameterization_follows_v6_single_group_rule() -> None:
+    """One brace group is 1-D unless the declaration names the leading axis."""
+    from gnn.parser import parse_gnn
+
+    def parsed(state_block: str, values: str):
+        text = f"""## GNNSection
+
+S
+
+## GNNVersionAndFlags
+
+GNN v1.1
+
+## ModelName
+
+M
+
+## StateSpaceBlock
+
+{state_block}
+
+## Connections
+
+v>v
+
+## InitialParameterization
+
+{values}
+"""
+        return parse_gnn(text)
+
+    vector = parsed("v[2,1,type=float]", "v={(0.25, 0.75)}").variable("v")
+    assert vector.value.tolist() == [0.25, 0.75]
+    matrix = parsed("v[1,2,type=float]", "v={(0.25, 0.75)}").variable("v")
+    assert matrix.value.tolist() == [[0.25, 0.75]]
+
+
 # --- _parse_param_blocks unit coverage (Run-6, AI-HYGIENE-1) -----------------
 
 

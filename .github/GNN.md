@@ -12,8 +12,8 @@ The canonical pin file is [`../gnn/upstream.json`](../gnn/upstream.json), schema
 | Field | Value |
 | --- | --- |
 | `repository` | `https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation` |
-| `commit` | `e2bba8ae2bb5c656558a59cfa5927229f3f4e436` |
-| `tag` / `version` | `v5.4.0` / `5.4.0` |
+| `commit` | `574a43ed25670d52e1e6c0a8418ab25cb2f47041` |
+| `tag` / `version` | `v6.0.0` / `6.0.0` |
 | `parser_module` / `parser_class` | `gnn.parsers.markdown_parser` / `MarkdownGNNParser` |
 
 `tests/test_gnn_upstream_conformance.py` pins the pin itself (`CANONICAL_TAG` /
@@ -54,11 +54,11 @@ the specification syntax, not digest equality with the project parser.
 Check steps invoke arms of [`../scripts/gate.py`](../scripts/gate.py);
 setup remains in the workflow, and check argv is owned by the entry point.
 
-For local conformance, first save the independently frozen [bootstrap](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e0ea668cb11c2d941675c24f2c91a91368258901/gnn_bootstrap.py) and [source manifest](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e0ea668cb11c2d941675c24f2c91a91368258901/v5.4.0-source-manifest.json). Use the raw file bytes. The gate requires both selectors and verifies both SHA-256 digests before importing the parser. Keep them set for the coverage arm when running the [full gate sequence](../docs/development/gate.md#arms).
+For local conformance, first save the independently frozen [bootstrap](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e9fc507386259a6d04f45ae0e1e5991d0b0cec28/gnn_bootstrap.py) and [source manifest](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e9fc507386259a6d04f45ae0e1e5991d0b0cec28/v6.0.0-source-manifest.json). Use the raw file bytes. The gate requires both selectors and verifies both SHA-256 digests before importing the parser. Keep them set for the coverage arm when running the [full gate sequence](../docs/development/gate.md#arms).
 
 ```bash
 export GNN_BOOTSTRAP=/absolute/path/to/gnn_bootstrap.py
-export GNN_SOURCE_MANIFEST=/absolute/path/to/v5.4.0-source-manifest.json
+export GNN_SOURCE_MANIFEST=/absolute/path/to/v6.0.0-source-manifest.json
 uv run --locked --extra dev python scripts/gate.py gnn
 ```
 
@@ -74,7 +74,7 @@ The workflow sets `ON_POLICY_DISTILLATION_GNN_ROOT` at job level, so the `full`
 arm runs the conformance tests against the same checkout: an explicit selection
 makes an unavailable or divergent checkout a failure rather than a skip, and the
 90% coverage gate never silently loses the pinned-parser half. The arm also
-appends `gnn-version=5.4.0` to `$GITHUB_STEP_SUMMARY`, and prints the tag,
+appends `gnn-version=6.0.0` to `$GITHUB_STEP_SUMMARY`, and prints the tag,
 version, commit, and checkout path.
 
 ## Action pins
