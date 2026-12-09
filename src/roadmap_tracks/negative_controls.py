@@ -602,6 +602,34 @@ def authored_binding(project_root: Path, identities: dict[Path, _FileIdentity] |
     return {path.relative_to(root).as_posix(): _file_digest(path, identities) for path in sorted(paths)}
 
 
+_RUNTIME_DIGESTS: dict[str, tuple[_FileIdentity, str]] = {}
+
+
+def _runtime_digest(path: Path, identities: dict[Path, _FileIdentity] | None) -> str:
+    """Hash a runtime file once per device/inode/size/mtime/ctime identity.
+
+    Installed bytes are thousands of files read on every receipt check; reusing a
+    digest whose identity is unchanged keeps the binding exact while the stat
+    comparison still rehashes any file that moved or changed on disk.
+    """
+    cached = _RUNTIME_DIGESTS.get(str(path))
+    if cached is not None:
+        try:
+            if _file_identity(path.stat()) == cached[0]:
+                if identities is not None:
+                    identities[path] = cached[0]
+                return cached[1]
+        except FileNotFoundError:
+            pass
+    local: dict[Path, _FileIdentity] = {}
+    digest = _file_digest(path, local)
+    identity = local[path]
+    _RUNTIME_DIGESTS[str(path)] = (identity, digest)
+    if identities is not None:
+        identities[path] = identity
+    return digest
+
+
 def runtime_binding(identities: dict[Path, _FileIdentity] | None = None) -> dict[str, Any]:
     """Bind executable, standard-library and installed dependency bytes, not versions alone."""
     files: set[Path] = {Path(sys.executable).resolve(strict=True)}
@@ -626,7 +654,7 @@ def runtime_binding(identities: dict[Path, _FileIdentity] | None = None) -> dict
             path = Path(distribution.locate_file(entry))
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
                 files.add(path.resolve())
-    hashes = {str(path): _file_digest(path, identities) for path in sorted(files)}
+    hashes = {str(path): _runtime_digest(path, identities) for path in sorted(files)}
     return {
         "executable": str(Path(sys.executable).absolute()),
         "version": sys.version,
