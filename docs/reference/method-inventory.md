@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1141
+Total documented definitions: 1144
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -543,12 +543,15 @@ Total documented definitions: 1141
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 14 | `class` | `GnnVariable` | inventory fallback | Inventory fallback for class `GnnVariable` defined at `src/gnn/model.py:14`. |
-| 22 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/gnn/model.py:22`. |
-| 30 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/gnn/model.py:30`. |
-| 38 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/gnn/model.py:38`. |
-| 50 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/gnn/model.py:50`. |
-| 55 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/gnn/model.py:55`. |
+| 13 | `function` | `_declared_shapes` | docstring | The declared shape and, when it ends in singleton axes, its written alias. |
+| 27 | `function` | `_conform_value` | docstring | Conform one parsed parameter value to its declaration the way GNN v6 does. |
+| 59 | `class` | `GnnVariable` | docstring | A declared variable and its declared initial value. |
+| 74 | `function` | `GnnVariable.__post_init__` | inventory fallback | Inventory fallback for function `GnnVariable.__post_init__` defined at `src/gnn/model.py:74`. |
+| 79 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/gnn/model.py:79`. |
+| 87 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/gnn/model.py:87`. |
+| 95 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/gnn/model.py:95`. |
+| 107 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/gnn/model.py:107`. |
+| 112 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/gnn/model.py:112`. |
 
 ## `src/gnn/parser.py`
 
