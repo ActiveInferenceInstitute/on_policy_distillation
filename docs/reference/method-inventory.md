@@ -532,64 +532,6 @@ Total documented definitions: 1145
 | 1283 | `function` | `_validate_outputs` | inventory fallback | Inventory fallback for function `_validate_outputs` defined at `src/gates/output_checks.py:1283`. |
 | 1304 | `function` | `_validate_outputs_full` | inventory fallback | Inventory fallback for function `_validate_outputs_full` defined at `src/gates/output_checks.py:1304`. |
 
-## `src/gnn/concordance.py`
-
-| line | kind | name | documentation source | summary |
-| ---: | --- | --- | --- | --- |
-| 34 | `function` | `parity_gaps` | docstring | Report concordance gaps between GNN symbols and their ontology annotations. |
-| 61 | `function` | `concordance_holds` | inventory fallback | Inventory fallback for function `concordance_holds` defined at `src/gnn/concordance.py:61`. |
-
-## `src/gnn/model.py`
-
-| line | kind | name | documentation source | summary |
-| ---: | --- | --- | --- | --- |
-| 13 | `function` | `_declared_shapes` | docstring | The declared shape and, when it ends in singleton axes, its written alias. |
-| 27 | `function` | `_conform_value` | docstring | Conform one parsed parameter value to its declaration the way GNN v6 does. |
-| 59 | `class` | `GnnVariable` | docstring | A declared variable and its declared initial value. |
-| 74 | `function` | `GnnVariable.__post_init__` | inventory fallback | Inventory fallback for function `GnnVariable.__post_init__` defined at `src/gnn/model.py:74`. |
-| 79 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/gnn/model.py:79`. |
-| 87 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/gnn/model.py:87`. |
-| 95 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/gnn/model.py:95`. |
-| 107 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/gnn/model.py:107`. |
-| 112 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/gnn/model.py:112`. |
-
-## `src/gnn/parser.py`
-
-| line | kind | name | documentation source | summary |
-| ---: | --- | --- | --- | --- |
-| 25 | `class` | `GNNParseError` | docstring | Raised on structural GNN parse failures. |
-| 29 | `function` | `_split_sections` | inventory fallback | Inventory fallback for function `_split_sections` defined at `src/gnn/parser.py:29`. |
-| 47 | `function` | `_section` | inventory fallback | Inventory fallback for function `_section` defined at `src/gnn/parser.py:47`. |
-| 54 | `function` | `_parse_dims_and_type` | inventory fallback | Inventory fallback for function `_parse_dims_and_type` defined at `src/gnn/parser.py:54`. |
-| 76 | `function` | `_parse_state_space` | inventory fallback | Inventory fallback for function `_parse_state_space` defined at `src/gnn/parser.py:76`. |
-| 91 | `function` | `_parse_connections` | inventory fallback | Inventory fallback for function `_parse_connections` defined at `src/gnn/parser.py:91`. |
-| 111 | `function` | `_strip_comment_lines` | inventory fallback | Inventory fallback for function `_strip_comment_lines` defined at `src/gnn/parser.py:111`. |
-| 115 | `function` | `_parse_param_blocks` | inventory fallback | Inventory fallback for function `_parse_param_blocks` defined at `src/gnn/parser.py:115`. |
-| 148 | `function` | `_parse_kv` | inventory fallback | Inventory fallback for function `_parse_kv` defined at `src/gnn/parser.py:148`. |
-| 164 | `function` | `parse_gnn` | inventory fallback | Inventory fallback for function `parse_gnn` defined at `src/gnn/parser.py:164`. |
-| 197 | `function` | `parse_gnn_file` | inventory fallback | Inventory fallback for function `parse_gnn_file` defined at `src/gnn/parser.py:197`. |
-
-## `src/gnn/upstream.py`
-
-| line | kind | name | documentation source | summary |
-| ---: | --- | --- | --- | --- |
-| 47 | `class` | `UpstreamConformanceError` | docstring | Raised when conformance digests are malformed or cannot be compared. |
-| 51 | `function` | `default_gnn_root` | docstring | The conventional sibling checkout of the upstream GNN repository. |
-| 56 | `function` | `resolve_gnn_root` | docstring | Resolve the upstream checkout root. |
-| 74 | `function` | `gnn_checkout_python` | docstring | The checkout-local interpreter used to execute the pinned parser. |
-| 79 | `function` | `checkout_available` | docstring | Whether the checkout supplies both the upstream parser source and its interpreter. |
-| 84 | `function` | `_normalize_version` | docstring | Normalize ``GNN v1.1`` / ``1.1`` / ``v1.1`` to ``1.1``. |
-| 91 | `function` | `_normalize_time` | docstring | Classify a ``## Time`` section body the way upstream does. |
-| 109 | `function` | `_normalize_dtype` | docstring | Normalize a declared dtype (``float`` / ``DataType.FLOAT`` / ``INTEGER``). |
-| 117 | `function` | `_normalized_param_text` | docstring | Text-normalize a ModelParameters value (sequences and comma lists included). |
-| 127 | `function` | `_normalize_direction` | docstring | Normalize a connection direction token (``directed`` / ``ConnectionType.DIRECTED``). |
-| 135 | `function` | `_normalized_edges` | docstring | Connection edges as comparable 4-tuples, with the direction token normalized. |
-| 149 | `function` | `spec_digest` | docstring | Normalize a project-parsed :class:`~gnn.model.GnnModel` into a conformance digest. |
-| 182 | `function` | `normalize_upstream_digest` | docstring | Normalize the upstream driver's JSON digest into the project digest shape. |
-| 242 | `function` | `_parameters_differ` | inventory fallback | Inventory fallback for function `_parameters_differ` defined at `src/gnn/upstream.py:242`. |
-| 250 | `function` | `_mapping_field` | docstring | Read a digest field that must be a mapping. |
-| 262 | `function` | `digest_divergences` | docstring | Compare two conformance digests and describe every divergence. |
-
 ## `src/manuscript/hydrate.py`
 
 | line | kind | name | documentation source | summary |
@@ -848,6 +790,64 @@ Total documented definitions: 1145
 | 112 | `function` | `_pipeline_track_count` | docstring | Required pipeline tracks from ``tracks.yaml`` (distinct from ``sheaf_track_count``). |
 | 122 | `function` | `_gnn_spec_version` | inventory fallback | Inventory fallback for function `_gnn_spec_version` defined at `src/manuscript/variables.py:122`. |
 | 138 | `function` | `generate_variables` | inventory fallback | Inventory fallback for function `generate_variables` defined at `src/manuscript/variables.py:138`. |
+
+## `src/on_policy_distillation_gnn/concordance.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 34 | `function` | `parity_gaps` | docstring | Report concordance gaps between GNN symbols and their ontology annotations. |
+| 61 | `function` | `concordance_holds` | inventory fallback | Inventory fallback for function `concordance_holds` defined at `src/on_policy_distillation_gnn/concordance.py:61`. |
+
+## `src/on_policy_distillation_gnn/model.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 13 | `function` | `_declared_shapes` | docstring | The declared shape and, when it ends in singleton axes, its written alias. |
+| 27 | `function` | `_conform_value` | docstring | Conform one parsed parameter value to its declaration the way GNN v6 does. |
+| 59 | `class` | `GnnVariable` | docstring | A declared variable and its declared initial value. |
+| 74 | `function` | `GnnVariable.__post_init__` | inventory fallback | Inventory fallback for function `GnnVariable.__post_init__` defined at `src/on_policy_distillation_gnn/model.py:74`. |
+| 79 | `function` | `GnnVariable.size` | inventory fallback | Inventory fallback for function `GnnVariable.size` defined at `src/on_policy_distillation_gnn/model.py:79`. |
+| 87 | `class` | `GnnConnection` | inventory fallback | Inventory fallback for class `GnnConnection` defined at `src/on_policy_distillation_gnn/model.py:87`. |
+| 95 | `class` | `GnnModel` | inventory fallback | Inventory fallback for class `GnnModel` defined at `src/on_policy_distillation_gnn/model.py:95`. |
+| 107 | `function` | `GnnModel.variable` | inventory fallback | Inventory fallback for function `GnnModel.variable` defined at `src/on_policy_distillation_gnn/model.py:107`. |
+| 112 | `function` | `GnnModel.has` | inventory fallback | Inventory fallback for function `GnnModel.has` defined at `src/on_policy_distillation_gnn/model.py:112`. |
+
+## `src/on_policy_distillation_gnn/parser.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 25 | `class` | `GNNParseError` | docstring | Raised on structural GNN parse failures. |
+| 29 | `function` | `_split_sections` | inventory fallback | Inventory fallback for function `_split_sections` defined at `src/on_policy_distillation_gnn/parser.py:29`. |
+| 47 | `function` | `_section` | inventory fallback | Inventory fallback for function `_section` defined at `src/on_policy_distillation_gnn/parser.py:47`. |
+| 54 | `function` | `_parse_dims_and_type` | inventory fallback | Inventory fallback for function `_parse_dims_and_type` defined at `src/on_policy_distillation_gnn/parser.py:54`. |
+| 76 | `function` | `_parse_state_space` | inventory fallback | Inventory fallback for function `_parse_state_space` defined at `src/on_policy_distillation_gnn/parser.py:76`. |
+| 91 | `function` | `_parse_connections` | inventory fallback | Inventory fallback for function `_parse_connections` defined at `src/on_policy_distillation_gnn/parser.py:91`. |
+| 111 | `function` | `_strip_comment_lines` | inventory fallback | Inventory fallback for function `_strip_comment_lines` defined at `src/on_policy_distillation_gnn/parser.py:111`. |
+| 115 | `function` | `_parse_param_blocks` | inventory fallback | Inventory fallback for function `_parse_param_blocks` defined at `src/on_policy_distillation_gnn/parser.py:115`. |
+| 148 | `function` | `_parse_kv` | inventory fallback | Inventory fallback for function `_parse_kv` defined at `src/on_policy_distillation_gnn/parser.py:148`. |
+| 164 | `function` | `parse_gnn` | inventory fallback | Inventory fallback for function `parse_gnn` defined at `src/on_policy_distillation_gnn/parser.py:164`. |
+| 197 | `function` | `parse_gnn_file` | inventory fallback | Inventory fallback for function `parse_gnn_file` defined at `src/on_policy_distillation_gnn/parser.py:197`. |
+
+## `src/on_policy_distillation_gnn/upstream.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 47 | `class` | `UpstreamConformanceError` | docstring | Raised when conformance digests are malformed or cannot be compared. |
+| 51 | `function` | `default_gnn_root` | docstring | The conventional sibling checkout of the upstream GNN repository. |
+| 56 | `function` | `resolve_gnn_root` | docstring | Resolve the upstream checkout root. |
+| 74 | `function` | `gnn_checkout_python` | docstring | The checkout-local interpreter used to execute the pinned parser. |
+| 79 | `function` | `checkout_available` | docstring | Whether the checkout supplies both the upstream parser source and its interpreter. |
+| 84 | `function` | `_normalize_version` | docstring | Normalize ``GNN v1.1`` / ``1.1`` / ``v1.1`` to ``1.1``. |
+| 91 | `function` | `_normalize_time` | docstring | Classify a ``## Time`` section body the way upstream does. |
+| 109 | `function` | `_normalize_dtype` | docstring | Normalize a declared dtype (``float`` / ``DataType.FLOAT`` / ``INTEGER``). |
+| 117 | `function` | `_normalized_param_text` | docstring | Text-normalize a ModelParameters value (sequences and comma lists included). |
+| 127 | `function` | `_normalize_direction` | docstring | Normalize a connection direction token (``directed`` / ``ConnectionType.DIRECTED``). |
+| 135 | `function` | `_normalized_edges` | docstring | Connection edges as comparable 4-tuples, with the direction token normalized. |
+| 149 | `function` | `spec_digest` | docstring | Normalize a project-parsed :class:`~on_policy_distillation_gnn.model.GnnModel` into a conformance digest. |
+| 182 | `function` | `normalize_upstream_digest` | docstring | Normalize the upstream driver's JSON digest into the project digest shape. |
+| 242 | `function` | `_parameters_differ` | inventory fallback | Inventory fallback for function `_parameters_differ` defined at `src/on_policy_distillation_gnn/upstream.py:242`. |
+| 250 | `function` | `_mapping_field` | docstring | Read a digest field that must be a mapping. |
+| 262 | `function` | `digest_divergences` | docstring | Compare two conformance digests and describe every divergence. |
 
 ## `src/ontology/bindings.py`
 

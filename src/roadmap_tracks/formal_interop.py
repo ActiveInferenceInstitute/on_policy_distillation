@@ -7,8 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from gnn.model import GnnModel
-from gnn.parser import GNNParseError, parse_gnn, parse_gnn_file
+from on_policy_distillation_gnn.model import GnnModel
+from on_policy_distillation_gnn.parser import GNNParseError, parse_gnn, parse_gnn_file
 from ontology.bindings import load_section_ontology
 
 

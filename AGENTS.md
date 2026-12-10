@@ -161,7 +161,7 @@ Edit fragments only under [`docs/manuscript/sections/imrad/`](docs/manuscript/se
 | `src/analytical/` | Bernoulli K=2 closed form; `invariants.py` — analytical invariant registry |
 | `src/invariants.py` | Thin re-export facade → `analytical/invariants.py` |
 | `src/simulation/` | pymdp T-maze SI harness (`si_runner.py` facade + `si_*.py` modules) + JSONL logging |
-| `src/gnn/` | GNN parser + ontology concordance; `upstream.py` holds the pinned-release conformance support |
+| `src/on_policy_distillation_gnn/` | GNN parser + ontology concordance; `upstream.py` holds the pinned-release conformance support |
 | `src/ontology/` | Section ontology YAML helpers (`load_section_ontology` flattens nested `terms:` blocks) |
 | `src/gates/` | `validation.py` facade; `output_checks`, `manuscript_checks`, `claim_ledger`, `lean` |
 | `src/validation_spine/` | Provenance hashes, deterministic replay, and counterexample matrix artifacts |

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gnn.model import GnnModel
+from on_policy_distillation_gnn.model import GnnModel
 
 BERNOULLI_SYMBOL_MAP: dict[str, str] = {
     "pi^1": "pi1",

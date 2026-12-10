@@ -6,8 +6,8 @@ from pathlib import Path
 
 import yaml
 
-from gnn.concordance import BERNOULLI_EXPECTED_TERMS, BERNOULLI_SYMBOL_MAP, parity_gaps
-from gnn.parser import parse_gnn_file
+from on_policy_distillation_gnn.concordance import BERNOULLI_EXPECTED_TERMS, BERNOULLI_SYMBOL_MAP, parity_gaps
+from on_policy_distillation_gnn.parser import parse_gnn_file
 
 SI_SYMBOL_MAP: dict[str, str] = {
     "location": "loc",

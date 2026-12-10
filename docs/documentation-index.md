@@ -9,6 +9,7 @@ The documentation hub provides topic-based routing.
 
 
 - [AGENTS.md](AGENTS.md)
+- [CHANGELOG.md](CHANGELOG.md)
 - [README.md](README.md)
 - [architecture/AGENTS.md](architecture/AGENTS.md)
 - [architecture/README.md](architecture/README.md)

@@ -7,7 +7,7 @@ resolves paths, and calls these functions (thin-orchestrator pattern).
 - The analytical, first-principles, simulation/pymdp, GNN, ontology, Lean,
   visualization, and validation-spine tracks must stay concordant: numeric
   results, notation, proof boundaries, provenance, and manuscript claims
-  describe the same objects. Use `gnn/concordance.py`, `validation_spine/`, and
+  describe the same objects. Use `on_policy_distillation_gnn/concordance.py`, `validation_spine/`, and
   `gates/validation.py` to enforce this.
 - Preserve public exports when splitting modules; tests import from these paths.
 

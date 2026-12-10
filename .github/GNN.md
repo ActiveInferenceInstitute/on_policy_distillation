@@ -42,7 +42,7 @@ The arm then runs `tests/test_gnn_upstream_conformance.py` and
 `tests/test_gnn.py`. The first extracts `src/gnn` from the pinned commit with
 `git archive`, runs the pinned `gnn.parsers.markdown_parser.MarkdownGNNParser`
 under the pinned checkout's own interpreter, and compares normalized digests
-against the project-owned parser in [`../src/gnn/parser.py`](../src/gnn/parser.py)
+against the project-owned parser in [`../src/on_policy_distillation_gnn/parser.py`](../src/on_policy_distillation_gnn/parser.py)
 for every shipped `gnn/*.gnn.md` spec — `bernoulli_toy`, `graph_world`,
 `si_tmaze` — plus a leniency mutant (the doubled-space
 `## ActInf  Ontology  Annotation` heading) as the non-vacuity control. The digest
