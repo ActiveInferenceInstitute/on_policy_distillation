@@ -51,8 +51,8 @@ active-inference ↔ OPD correspondence, nor any non-toy or empirical claim.
 
 [`gnn/`](../../gnn/) holds the canonical, human- and machine-readable model
 specs: `bernoulli_toy.gnn.md`, `si_tmaze.gnn.md`, and `graph_world.gnn.md`. They
-are parsed by [`src/gnn/parser.py`](../../src/gnn/parser.py) and checked by
-[`src/gnn/concordance.py`](../../src/gnn/concordance.py).
+are parsed by [`src/on_policy_distillation_gnn/parser.py`](../../src/on_policy_distillation_gnn/parser.py) and checked by
+[`src/on_policy_distillation_gnn/concordance.py`](../../src/on_policy_distillation_gnn/concordance.py).
 
 Concordance is a *correctness*, not merely *presence*, check. `parity_gaps`
 defaults to presence (a variable is declared and carries some ontology

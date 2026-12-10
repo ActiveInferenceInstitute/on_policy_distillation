@@ -111,7 +111,7 @@ bound across all arms.
 Removed in the same change: `load_upstream_pin`, `UpstreamPin`,
 `UpstreamPinError` (renamed `UpstreamConformanceError`, which now only reports
 malformed conformance digests), the pin regex/field tables in
-`src/gnn/upstream.py`, and the four tests whose only subject was pin shape
+`src/on_policy_distillation_gnn/upstream.py`, and the four tests whose only subject was pin shape
 (nineteen collected cases, including the parametrized malformed-shape matrix). The
 conformance test keeps `CANONICAL_TAG`/`CANONICAL_COMMIT` as a deliberate re-pin
 tripwire and reads the pin's values for its digest run; it no longer validates

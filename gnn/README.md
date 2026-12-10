@@ -20,8 +20,8 @@ revision — extracting `src/gnn` at the pinned commit and using the checkout's
 own interpreter — with `--require-pointer --workflow .github/workflows/ci.yml
 --job release-gate`. The repository keeps no second pin reader.
 
-Parsed by `../src/gnn/parser.py`; concordance with the other tracks is checked by
-`../src/gnn/concordance.py`. Use the canonical `## ActInfOntologyAnnotation`
+Parsed by `../src/on_policy_distillation_gnn/parser.py`; concordance with the other tracks is checked by
+`../src/on_policy_distillation_gnn/concordance.py`. Use the canonical `## ActInfOntologyAnnotation`
 section heading (the spaced variant is accepted only as a historical alias).
 
 Conformance: `tests/test_gnn_upstream_conformance.py` runs the pinned upstream
