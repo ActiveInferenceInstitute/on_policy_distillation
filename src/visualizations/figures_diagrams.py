@@ -13,8 +13,8 @@ import matplotlib.pyplot as plt
 import yaml
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-from gnn.concordance import BERNOULLI_SYMBOL_MAP
-from gnn.parser import parse_gnn_file
+from on_policy_distillation_gnn.concordance import BERNOULLI_SYMBOL_MAP
+from on_policy_distillation_gnn.parser import parse_gnn_file
 from manuscript.sheaf.counts import structural_counts
 from ontology.bindings import load_section_ontology
 from simulation.pymdp_config import load_pymdp_config

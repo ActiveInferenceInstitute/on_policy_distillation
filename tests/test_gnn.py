@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from gnn.parser import GNNParseError, parse_gnn_file
-from gnn.concordance import concordance_holds, parity_gaps
+from on_policy_distillation_gnn.parser import GNNParseError, parse_gnn_file
+from on_policy_distillation_gnn.concordance import concordance_holds, parity_gaps
 
 ROOT = Path(__file__).resolve().parents[1]
 TOY = ROOT / "gnn" / "bernoulli_toy.gnn.md"
@@ -49,7 +49,7 @@ def test_concordance_holds_for_toy() -> None:
 
 
 def test_missing_section_raises() -> None:
-    from gnn.parser import parse_gnn
+    from on_policy_distillation_gnn.parser import parse_gnn
 
     with pytest.raises(GNNParseError):
         parse_gnn("## GNNSection\nonly\n")
@@ -83,7 +83,7 @@ def test_gnn_roundtrip_detects_lossy_payload(project_root: Path) -> None:
 
 def test_initial_parameterization_follows_v6_single_group_rule() -> None:
     """One brace group is 1-D unless the declaration names the leading axis."""
-    from gnn.parser import parse_gnn
+    from on_policy_distillation_gnn.parser import parse_gnn
 
     def parsed(state_block: str, values: str):
         text = f"""## GNNSection
@@ -122,7 +122,7 @@ v>v
 
 
 def test_parse_param_blocks_happy_path() -> None:
-    from gnn.parser import _parse_param_blocks
+    from on_policy_distillation_gnn.parser import _parse_param_blocks
 
     body = """
 A = {(0.9, 0.1), (0.1, 0.9)}
@@ -138,21 +138,21 @@ b = {0.5, 0.5}
 def test_parse_param_blocks_unbalanced_braces_raise() -> None:
     import pytest as _pytest
 
-    from gnn.parser import GNNParseError, _parse_param_blocks
+    from on_policy_distillation_gnn.parser import GNNParseError, _parse_param_blocks
 
     with _pytest.raises(GNNParseError, match="unbalanced braces"):
         _parse_param_blocks("A = {(0.9, 0.1), (0.1, 0.9)")
 
 
 def test_parse_param_blocks_empty_and_comment_only_bodies() -> None:
-    from gnn.parser import _parse_param_blocks
+    from on_policy_distillation_gnn.parser import _parse_param_blocks
 
     assert _parse_param_blocks("") == {}
     assert _parse_param_blocks("# only a comment line\n# another\n") == {}
 
 
 def test_parse_param_blocks_skips_comment_lines_between_blocks() -> None:
-    from gnn.parser import _parse_param_blocks
+    from on_policy_distillation_gnn.parser import _parse_param_blocks
 
     body = """
 # C = {9.0, 9.0}  (commented out -- must NOT be parsed)

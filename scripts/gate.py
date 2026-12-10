@@ -76,7 +76,7 @@ def _upstream():
     if str(SRC) not in sys.path:
         sys.path.insert(0, str(SRC))
     # Lazy so the other arms do not pay numpy/pin-loader import cost.
-    import gnn.upstream as upstream
+    import on_policy_distillation_gnn.upstream as upstream
 
     return upstream
 

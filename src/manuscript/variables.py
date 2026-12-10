@@ -10,7 +10,7 @@ import yaml
 
 from analytical.hyperparameters import load_hyperparameters
 from analytical.sweep_io import read_parameter_sweep
-from gnn.concordance import BERNOULLI_EXPECTED_TERMS
+from on_policy_distillation_gnn.concordance import BERNOULLI_EXPECTED_TERMS
 from manuscript.invariant_counts import load_invariant_counts
 from simulation.pymdp_config import load_pymdp_config
 

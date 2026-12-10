@@ -11,7 +11,7 @@ from roadmap_tracks.supplemental import (
 from roadmap_tracks.negative_controls import validate_observation_payload
 from typing import Any
 
-from gnn.parser import parse_gnn_file
+from on_policy_distillation_gnn.parser import parse_gnn_file
 from manuscript.variables import generate_variables
 from ontology.bindings import (
     BERNOULLI_EXPECTED_TERMS,

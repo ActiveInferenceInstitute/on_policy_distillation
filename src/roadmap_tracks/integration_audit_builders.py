@@ -146,7 +146,7 @@ def build_stale_artifact_report(project_root: Path) -> dict[str, Any]:
 
 def build_cross_track_symbol_table(project_root: Path) -> dict[str, Any]:
     root = project_root.resolve()
-    from gnn.parser import parse_gnn_file
+    from on_policy_distillation_gnn.parser import parse_gnn_file
     from ontology.bindings import load_section_ontology, resolve_model_ontology_path
 
     rows = []

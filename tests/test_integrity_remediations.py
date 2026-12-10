@@ -26,8 +26,8 @@ import yaml
 
 from gates.claim_ledger import validate_claim_ledger, verify_claim_bindings
 from gates.lean import lean_axioms_clean, lean_project_present
-from gnn.concordance import concordance_holds, parity_gaps
-from gnn.parser import parse_gnn_file
+from on_policy_distillation_gnn.concordance import concordance_holds, parity_gaps
+from on_policy_distillation_gnn.parser import parse_gnn_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 

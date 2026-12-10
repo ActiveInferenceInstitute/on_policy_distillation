@@ -24,7 +24,7 @@ tracks:
     required: true
   - id: gnn
     label: Generalized Notation Notation
-    paths: [src/gnn, gnn]
+    paths: [src/on_policy_distillation_gnn, gnn]
     gate: validate_outputs
     required: true
   - id: ontology

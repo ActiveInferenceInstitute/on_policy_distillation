@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if not args.module or not args.class_name or not args.spec:
             parser.error("digest requires --module, --class-name and --spec")
-        tree = ast.parse((PROJECT_ROOT / "src/gnn/upstream.py").read_bytes())
+        tree = ast.parse((PROJECT_ROOT / "src/on_policy_distillation_gnn/upstream.py").read_bytes())
         assignment = next(
             node
             for node in tree.body

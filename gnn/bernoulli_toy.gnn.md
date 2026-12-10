@@ -18,7 +18,7 @@ Two binary policy streams with a centered 2x2 Ising coupling potential. The
 model is static: the entangled joint posterior `q_joint` is a closed-form
 function of the two stream policies, the coupling `J`, the deformation
 parameter `lam`, and the sophistication weight `gamma`. The Python harness in
-`../src/analytical/` evaluates this specification; `../src/gnn/concordance.py`
+`../src/analytical/` evaluates this specification; `../src/on_policy_distillation_gnn/concordance.py`
 and `../src/ontology/bindings.py` check that the declared variables keep their
 expected ontology terms.
 
