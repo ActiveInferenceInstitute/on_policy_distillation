@@ -69,3 +69,11 @@ biology. Expected free energy enters only on the planning side (the pymdp
 agent). External Qwen/Thinking Machines numbers are literature-reported
 context, never reproduced results. The full statement with assumptions lives
 in [`docs/manuscript/guides/claims-and-scope.md`](manuscript/guides/claims-and-scope.md).
+
+## Where does the finite-model identity apply?
+
+Write down the teacher, student and sampling distribution from the
+[analytic derivation](manuscript/05_methods_analytical.md). Match each quantity with a
+hypothesis in the [formal treatment](manuscript/07_methods_lean.md). Check support and
+normalization before carrying a finite identity over to an empirical distillation
+experiment.
