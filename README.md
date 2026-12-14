@@ -10,21 +10,35 @@ The manuscript is a **sheaf-composed** multi-track document with configurable se
 
 ## Quick start
 
-The canonical readiness command is the convergent full chain. It regenerates the
-declared analysis artifacts, refreshes manuscript variables and validation
-certificates, validates the outputs, and renders the PDF:
+Start with Git, [uv](https://docs.astral.sh/uv/) and Python 3.14.
+A standalone checkout contains the analysis, manuscript and renderer.
+For a first check without generating the research outputs, run the
+documentation gate from the project root.
 
 ```bash
 git clone https://github.com/ActiveInferenceInstitute/on_policy_distillation
 cd on_policy_distillation
 uv sync --locked --extra dev
-uv run --locked --extra dev python scripts/gate.py negative-controls
-uv run python scripts/run_full_chain.py --render
+uv run --locked --extra dev python scripts/gate.py docs
 ```
 
-The `negative-controls` arm records the observations required by the release
-checks. With those observations in place, `scripts/run_full_chain.py --render`
-runs the analysis chain and renders the checked manuscript.
+To reproduce the paper, put Pandoc and XeLaTeX on `PATH`. The renderer
+also uses `pandoc-crossref` when available. Record the negative controls
+before starting the analysis so the validation reports have observations
+from this checkout.
+
+```bash
+uv run --locked --extra dev python scripts/gate.py negative-controls
+uv run --locked --extra dev python scripts/run_full_chain.py --render
+```
+
+The chain regenerates data, figures and manuscript variables. It renders
+only after output validation passes and the release attestation is current.
+Omit `--render` for analysis and validation alone. A successful standalone
+render writes `output/pdf/on_policy_distillation.pdf` and refreshes the
+[tracked receipt](docs/reproducibility/render-receipt.json). Compare the
+PDF digest, source revision, tracked changes and tool versions with that
+receipt when sharing a result.
 
 The individual scripts remain available for debugging or narrow development.
 Their order is declared in `docs/manuscript/config.yaml` and should not be
@@ -86,13 +100,14 @@ instead of skipping the conformance half; what it parses is recorded in
 separate step; the chain already runs it and a workflow cannot validate a tree
 it never built.
 
-In the monorepo layout, from the sibling `../../../template` checkout after linking sidecar projects:
+### Optional Template pipeline
 
-```bash
-uv run python -m infrastructure.orchestration link-projects
-uv run python scripts/01_run_tests.py --project working/active_inference_on_policy_distillation
-./run.sh --project working/active_inference_on_policy_distillation --pipeline --core-only
-```
+The [docxology/template](https://github.com/docxology/template) pipeline
+is optional. It requires a prepared Template checkout in which
+`working/active_inference_on_policy_distillation` resolves to this project's
+source. Use the [Template command and copy checks](docs/reproducibility/README.md#check-an-optional-template-build)
+for that layout. A fresh standalone clone can produce the paper with the
+[quick start](#quick-start) alone.
 
 ## Sheaf composition
 
