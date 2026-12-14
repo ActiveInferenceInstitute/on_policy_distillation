@@ -52,7 +52,7 @@ bootstrap before imports, long CLI strings), `tests/**` add `E712`,
 uv run --extra dev python scripts/gate.py lint   # ruff + byte-compile of src/scripts/tests
 ```
 
-The lint arm runs Ruff 0.17.4 from the project's locked `dev` environment,
+The lint arm runs [Ruff](../../uv.lock) from the project's locked `dev` environment,
 then byte-compiles the same trees. The project configures **no static type
 checker** — there is no `mypy` or `pyright` dependency, configuration, or CI
 step, and the gate has no `types` arm. Keep public APIs typed as part of
