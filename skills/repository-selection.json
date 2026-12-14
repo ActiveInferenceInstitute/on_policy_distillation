@@ -1,39 +1,5 @@
 {
-  "schema": "aii-host-skill-bundle/v1",
-  "host_repository": "ActiveInferenceInstitute/on_policy_distillation",
-  "host_baseline": "b95923caf1db4d266dad200c3f1c741a9af35c30",
-  "skills_source": {
-    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
-    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
-  },
-  "selected_ids": [
-    "aii-reproduce-artifact",
-    "aii-trace-research-claim"
-  ],
-  "selection": {
-    "repository": "ActiveInferenceInstitute/on_policy_distillation",
-    "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
-    "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md",
-    "direct_skills": [
-      "aii-reproduce-artifact",
-      "aii-trace-research-claim"
-    ],
-    "prerequisite_skills": [],
-    "routes": [
-      {
-        "route_id": "repo-1273321413",
-        "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
-        "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md",
-        "runtime": null,
-        "skills": [
-          "aii-reproduce-artifact",
-          "aii-trace-research-claim"
-        ],
-        "qualification": "reference",
-        "run_ids": []
-      }
-    ]
-  },
+  "host_baseline": "12b6d870f325ecdaf08cd8bb1cb35a6dfbeb7e94",
   "host_guides": {
     "aii-reproduce-artifact/AGENTS.md": "bbfbdb6e28c4ff6377427146e2dbd35f9f8f1509814adddbc5f00c3c0c63dd4b",
     "aii-reproduce-artifact/README.md": "f51658d7ac2822cc2b822232cacd4411d31370aa5ec3b6624ce046091ca37c68",
@@ -43,5 +9,39 @@
     "aii-trace-research-claim/README.md": "f53b09fd3d1d633161edfb957610c6abf3c6a9677bc6f147fbf27fd7186f8df5",
     "aii-trace-research-claim/references/AGENTS.md": "bc374d21eaba502b349c6ea52d978be1ebfc20cd5ac68877ba5b32d92aad1d1a",
     "aii-trace-research-claim/references/README.md": "247ff703aec7076cdf9e85141466b93dd8114dc3da30f6d27f761993776c51c3"
+  },
+  "host_repository": "ActiveInferenceInstitute/on_policy_distillation",
+  "schema": "aii-host-skill-bundle/v1",
+  "selected_ids": [
+    "aii-reproduce-artifact",
+    "aii-trace-research-claim"
+  ],
+  "selection": {
+    "direct_skills": [
+      "aii-reproduce-artifact",
+      "aii-trace-research-claim"
+    ],
+    "prerequisite_skills": [],
+    "repository": "ActiveInferenceInstitute/on_policy_distillation",
+    "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
+    "routes": [
+      {
+        "qualification": "reference",
+        "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
+        "route_id": "repo-1273321413",
+        "run_ids": [],
+        "runtime": null,
+        "skills": [
+          "aii-reproduce-artifact",
+          "aii-trace-research-claim"
+        ],
+        "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md"
+      }
+    ],
+    "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md"
+  },
+  "skills_source": {
+    "commit": "bf2042e70430b9ec5787559c7fca26b87d3c15aa",
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills"
   }
 }
