@@ -1,0 +1,47 @@
+{
+  "schema": "aii-host-skill-bundle/v1",
+  "host_repository": "ActiveInferenceInstitute/on_policy_distillation",
+  "host_baseline": "b95923caf1db4d266dad200c3f1c741a9af35c30",
+  "skills_source": {
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
+    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
+  },
+  "selected_ids": [
+    "aii-reproduce-artifact",
+    "aii-trace-research-claim"
+  ],
+  "selection": {
+    "repository": "ActiveInferenceInstitute/on_policy_distillation",
+    "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
+    "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md",
+    "direct_skills": [
+      "aii-reproduce-artifact",
+      "aii-trace-research-claim"
+    ],
+    "prerequisite_skills": [],
+    "routes": [
+      {
+        "route_id": "repo-1273321413",
+        "revision": "8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431",
+        "url": "https://github.com/ActiveInferenceInstitute/on_policy_distillation/blob/8fe4ca0c85b5347dbb4a7f45ccf696a06e1fe431/docs/reproducibility/README.md",
+        "runtime": null,
+        "skills": [
+          "aii-reproduce-artifact",
+          "aii-trace-research-claim"
+        ],
+        "qualification": "reference",
+        "run_ids": []
+      }
+    ]
+  },
+  "host_guides": {
+    "aii-reproduce-artifact/AGENTS.md": "bbfbdb6e28c4ff6377427146e2dbd35f9f8f1509814adddbc5f00c3c0c63dd4b",
+    "aii-reproduce-artifact/README.md": "f51658d7ac2822cc2b822232cacd4411d31370aa5ec3b6624ce046091ca37c68",
+    "aii-reproduce-artifact/references/AGENTS.md": "d76e56a36400b26adbea1a6d13e395c7f02d6d797ec02473d9ddea752ad72bb1",
+    "aii-reproduce-artifact/references/README.md": "98cf9c3793f5765c7210712ad3f6d248a124819780f385fb4db1062028cfc0fd",
+    "aii-trace-research-claim/AGENTS.md": "c33b0762cb0f0e4718d590da41e23da2d3f05bfb6ef6540ad77c4bf469a327cc",
+    "aii-trace-research-claim/README.md": "f53b09fd3d1d633161edfb957610c6abf3c6a9677bc6f147fbf27fd7186f8df5",
+    "aii-trace-research-claim/references/AGENTS.md": "bc374d21eaba502b349c6ea52d978be1ebfc20cd5ac68877ba5b32d92aad1d1a",
+    "aii-trace-research-claim/references/README.md": "247ff703aec7076cdf9e85141466b93dd8114dc3da30f6d27f761993776c51c3"
+  }
+}
