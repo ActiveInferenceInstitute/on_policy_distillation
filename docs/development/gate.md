@@ -18,7 +18,7 @@ locked `jaxlib` has no wheel for CPython 3.15, so `uv sync --locked` fails there
 
 | Arm | Contract |
 | --- | --- |
-| `lint` | Locked Ruff 0.17.4 and byte-compilation of `src`, `scripts`, and `tests`. |
+| `lint` | [Locked Ruff](../../uv.lock) and byte-compilation of `src`, `scripts`, and `tests`. |
 | `fast` (default) | Existing `not artifact_slow and not render_slow` selection; no coverage. |
 | `full` | Whole-suite coverage gate, unchanged 90% floor. Requires generated artifacts and selects the pinned GNN checkout explicitly. |
 | `docs` | Relative Markdown path checks and documentation-contract tests. |
