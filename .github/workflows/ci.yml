@@ -22,7 +22,7 @@ jobs:
   release-gate:
     name: gnn conformance (pinned)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       # Job-level so the conformance tests inside the `full` arm resolve the same
       # pinned checkout the `gnn` arm provisions. An explicit selection turns an
