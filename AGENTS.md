@@ -184,11 +184,21 @@ uv run --extra dev python scripts/gate.py all      # the CI sequence
 uv run python scripts/compose_manuscript.py
 ```
 
-## Parent docs
+## Check a standalone change
 
-- Root `AGENTS.md` (monorepo root)
-- Publishing guide (`docs/guides/publishing-guide.md`) · Zenodo DOI strategy (`docs/guides/zenodo-doi-strategy.md`) — both live in the sibling `template` checkout (monorepo layout)
-- [`tracks.yaml`](tracks.yaml)
+From the project root use `uv sync --locked --extra dev` followed by
+`uv run --locked --extra dev python scripts/gate.py docs`. This checks
+relative links and [documentation contracts](tests/test_documentation_contracts.py).
+For a fresh analysis run the [negative controls and full chain](README.md#quick-start)
+in that order. The [track registry](tracks.yaml) identifies the producer
+for each artifact. Keep changes to the [render receipt](docs/reproducibility/render-receipt.json)
+tied to an actual standalone render.
+
+The project does not pin a sibling Template revision. When maintaining
+[Template instructions](README.md#optional-template-pipeline), verify the
+prepared checkout’s revision, project path and supported flags there. See
+[the reproduction guide](docs/reproducibility/AGENTS.md) for stage checks.
+Keep standalone commands runnable without a sibling checkout.
 
 ## Orchestration
 
