@@ -8,7 +8,7 @@ agents who change it.
 The release gate runs on every push to `main` and every pull request. It is one
 job (`release-gate`, displayed as `gnn conformance (pinned)`) whose check steps
 invoke [`../scripts/gate.py`](../scripts/gate.py): after one locked sync,
-`lint`, `docs`, `gnn`, `chain`, and `full`. The workflow does not duplicate
+`lint`, `docs`, `gnn`, `negative-controls`, `chain`, and `full`. The workflow does not duplicate
 check argv; `python scripts/gate.py --list` prints the argv of every
 arm, and `docs/development/gate.md` records the measured wall times. A workflow
 change is a release-gate change, so validate it in a pull request rather than on

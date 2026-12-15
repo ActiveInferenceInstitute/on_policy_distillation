@@ -67,3 +67,8 @@ Running generators out of order silently restales downstream certificates
 (`generate_sheaf_tracks.py` must precede `z_generate_manuscript_variables.py`;
 the validation spine must precede the audits). `run_full_chain.py` encodes the
 canonical order — prefer it over invoking generators by hand.
+
+## Hosted verification
+
+[`measure_release_window.py`](measure_release_window.py) summarizes
+[retained release attempts](../docs/development/hosted-window.md) offline.

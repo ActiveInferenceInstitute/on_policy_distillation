@@ -249,3 +249,9 @@ method inventory passed (five tests); pinned GNN passed (38 tests, 25.99 s,
 existing checkout). Real temporary-file negative controls rejected missing
 inline/reference/external-relative links and empty/occupied GNN selections.
 Full coverage was deliberately excluded from this final check.
+
+## Measuring hosted execution
+
+Use the [Ubuntu release window procedure](hosted-window.md) to compare queue time,
+setup, each gate arm and total duration against the workflow timeout. Retain
+failed and interrupted attempts alongside the first cold and warm successes.

@@ -23,6 +23,7 @@ The documentation hub provides topic-based routing.
 - [development/conventions.md](development/conventions.md)
 - [development/extending.md](development/extending.md)
 - [development/gate.md](development/gate.md)
+- [development/hosted-window.md](development/hosted-window.md)
 - [development/testing.md](development/testing.md)
 - [documentation-index.md](documentation-index.md)
 - [manuscript/00_00_sheaf_coverage.md](manuscript/00_00_sheaf_coverage.md)

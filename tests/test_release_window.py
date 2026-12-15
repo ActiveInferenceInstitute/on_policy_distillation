@@ -1,0 +1,279 @@
+"""Deterministic timing controls for hosted evidence, independent of live services."""
+
+import json
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from orchestration.release_window import report
+from scripts.gate import CI_ARM_ORDER, CONFORMANCE_WORKFLOW, PROJECT_ROOT
+
+WORKFLOW = PROJECT_ROOT / CONFORMANCE_WORKFLOW
+SCRIPT = PROJECT_ROOT / "scripts/measure_release_window.py"
+BASE = "https://github.com/ActiveInferenceInstitute/on_policy_distillation/actions/runs/"
+SHA = "ab" * 20
+
+
+def save(path, content):
+    path.write_text(json.dumps(content))
+
+
+def fixture(root: Path, count=1):
+    """One-second resolution like the API. Observe a 90-minute job plus 11 s queue."""
+    runs = []
+    for i in range(1, count + 1):
+        t = datetime(2026, 12, 16, i, tzinfo=UTC)
+
+        def stamp(seconds):
+            return (t + timedelta(seconds=seconds)).isoformat()
+
+        folder = root / f"{i}-1"
+        folder.mkdir()
+        url = BASE + str(i)
+        run = dict(
+            id=i,
+            run_attempt=1,
+            workflow_id=404005963,
+            name="on-policy-distillation-ci",
+            html_url=url,
+            head_sha=SHA,
+            path=CONFORMANCE_WORKFLOW,
+            status="completed",
+            conclusion="success",
+            event="push",
+            created_at=stamp(-12),
+        )
+        steps = [
+            dict(
+                name="Run uv run --extra dev python scripts/gate.py " + arm,
+                conclusion="success",
+                started_at=stamp(100 + k * 100),
+                completed_at=stamp(200 + k * 100 if k < 5 else 5390),
+            )
+            for k, arm in enumerate(CI_ARM_ORDER)
+        ]
+        job = dict(
+            id=10 + i,
+            name="gnn conformance (pinned)",
+            head_sha=SHA,
+            run_id=i,
+            run_attempt=1,
+            html_url=f"{url}/job/{10 + i}",
+            runner_id=5,
+            labels=["ubuntu-latest"],
+            steps=steps,
+            created_at=stamp(-11),
+            started_at=stamp(0),
+            completed_at=stamp(5400),
+            status="completed",
+            conclusion="success",
+        )
+        details = dict(
+            job_id=job["id"],
+            head_sha=SHA,
+            checkout_sha=SHA,
+            cache="cold" if i == 1 else "warm",
+            ubuntu="24.04",
+            python="3.14.10",
+            uv="0.13.6",
+            evidence=job["html_url"] + "#step:4:5",
+        )
+        runs.insert(0, run)
+        save(folder / "attempt.json", run)
+        save(folder / "jobs.json", {"total_count": 1, "jobs": [job]})
+        save(folder / "environment.json", details)
+        (folder / "ci.yml").write_bytes(WORKFLOW.read_bytes())
+    save(root / "runs.json", {"total_count": count, "workflow_runs": runs})
+    return job, run, details
+
+
+def change_attempt(root, run):
+    directory = root / f"{run['id']}-{run['run_attempt']}"
+    save(directory / "attempt.json", run)
+    inventory = json.loads((root / "runs.json").read_text())
+    inventory["workflow_runs"][0] = run
+    save(root / "runs.json", inventory)
+
+
+def assess(root):
+    return report(root, WORKFLOW, CI_ARM_ORDER)
+
+
+def test_first_five_by_completion_keep_all_and_measure_budget(tmp_path):
+    fixture(tmp_path, 6)
+    result = assess(tmp_path)
+    assert result["measured"] is True
+    assert result["first_five"] == [11, 12, 13, 14, 15]
+    assert len(result["attempts"]) == 6
+    assert result["minimum_headroom_s"] == 1800
+    row = result["attempts"][0]
+    assert row["queue_s"] == 11 and row["runtime_s"] == 5400
+    assert row["setup_s"] == 100 and row["other_s"] == 10
+    assert row["arms_s"]["full"] == 4790 and row["dominant_arm"] == "full"
+    assert row["job_url"].endswith("/job/11")
+
+
+def test_unassigned_runner_even_with_placeholder_start_and_no_job(tmp_path):
+    job, run, _ = fixture(tmp_path, 2)
+    job.update(runner_id=0, steps=[], conclusion="failure")
+    run["conclusion"] = "failure"
+    change_attempt(tmp_path, run)
+    save(tmp_path / "2-1/jobs.json", dict(total_count=1, jobs=[job]))
+    save(tmp_path / "1-1/jobs.json", dict(total_count=0, jobs=[]))
+    for index in [1, 2]:
+        (tmp_path / f"{index}-1/environment.json").unlink()
+    result = assess(tmp_path)
+    assert [r["state"] for r in result["attempts"]] == ["no_job", "unstarted"]
+    assert all(r["runtime_s"] is None for r in result["attempts"])
+    assert not result["measured"] and result["minimum_headroom_s"] is None
+
+
+def test_timeout_retains_dominant_step_without_success_credit(tmp_path):
+    job, run, _ = fixture(tmp_path)
+    job["conclusion"] = run["conclusion"] = "timed_out"
+    job["steps"][-1]["conclusion"] = "cancelled"
+    change_attempt(tmp_path, run)
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][0]
+    assert row["state"] == "incomplete" and row["conclusion"] == "timed_out"
+    assert row["dominant_arm"] == "full" and not result["first_five"]
+
+
+@pytest.mark.parametrize("field", ["head_sha", "run_id", "run_attempt", "html_url", "labels", "name"])
+def test_mixed_jobs_rejected(tmp_path, field):
+    job, _, _ = fixture(tmp_path)
+    job[field] = "wrong"
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    with pytest.raises(ValueError):
+        assess(tmp_path)
+
+
+@pytest.mark.parametrize("mutation", ["missing", "order", "overlap", "skipped", "duplicate", "unknown"])
+def test_six_distinct_successful_nonoverlapping_arms_required(tmp_path, mutation):
+    job, _, _ = fixture(tmp_path, 5)
+    steps = job["steps"]
+    if mutation == "missing":
+        del steps[3]
+    if mutation == "order":
+        steps[1]["name"], steps[2]["name"] = steps[2]["name"], steps[1]["name"]
+    if mutation == "overlap":
+        steps[1]["started_at"] = steps[0]["started_at"]
+    if mutation == "skipped":
+        steps[4]["conclusion"] = "skipped"
+    if mutation == "duplicate":
+        steps.append(steps[0])
+    if mutation == "unknown":
+        steps[0]["name"] += " --wrong"
+    save(tmp_path / "5-1/jobs.json", dict(total_count=1, jobs=[job]))
+    assert not assess(tmp_path)["measured"]
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    ["no_record", "other_job", "no_cold", "wrong_ref", "other_workflow", "wrong_tool", "log_url", "no_workflow"],
+)
+def test_evidence_must_cover_first_five_without_cherry_picking(tmp_path, mutation):
+    fixture(tmp_path, 6)
+    path = tmp_path / "1-1/environment.json"
+    details = json.loads(path.read_text())
+    changes = {
+        "other_job": {"job_id": 42},
+        "no_cold": {"cache": "warm"},
+        "wrong_ref": {"checkout_sha": "1" * 40},
+        "wrong_tool": {"python": "3.12.1"},
+        "log_url": {"evidence": BASE},
+    }
+    details.update(changes.get(mutation, {}))
+    save(path, details)
+    if mutation == "no_record":
+        path.unlink()
+    if mutation == "other_workflow":
+        (tmp_path / "1-1/ci.yml").write_text("name: other")
+    if mutation == "no_workflow":
+        (tmp_path / "1-1/ci.yml").unlink()
+    result = assess(tmp_path)
+    assert not result["measured"]
+    assert result["first_five"] == [11, 12, 13, 14, 15]
+
+
+def test_missing_attempt_or_truncated_inventory(tmp_path):
+    _, run, _ = fixture(tmp_path)
+    for count in (2, 1):
+        run["run_attempt"] = 2
+        save(tmp_path / "runs.json", dict(total_count=count, workflow_runs=[run]))
+        with pytest.raises((ValueError, FileNotFoundError)):
+            assess(tmp_path)
+
+
+def test_command_default_reports_empty_and_check_fails(tmp_path):
+    save(tmp_path / "runs.json", dict(total_count=0, workflow_runs=[]))
+    for opt, code in (([], 0), (["--check"], 1)):
+        proc = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path), *opt], text=True, capture_output=True)
+        assert proc.returncode == code
+        assert json.loads(proc.stdout)["measured"] is False
+
+
+def test_pull_request_merge_must_name_head_parent(tmp_path):
+    _, run, details = fixture(tmp_path, 5)
+    run["event"] = "pull_request"
+    change_attempt(tmp_path, run)
+    folder = tmp_path / "5-1"
+    merge = "a" * 40
+    save(folder / "environment.json", {**details, "checkout_sha": merge})
+    assert not assess(tmp_path)["measured"]
+    save(folder / "checkout.json", {"sha": merge, "parents": [{"sha": "e" * 40}]})
+    assert not assess(tmp_path)["measured"]
+    save(folder / "checkout.json", {"sha": merge, "parents": [{"sha": "e" * 40}, {"sha": SHA}]})
+    assert assess(tmp_path)["measured"]
+
+
+def test_retry_keeps_failed_and_rejects_job_reuse(tmp_path):
+    job, run, _ = fixture(tmp_path)
+    run["run_attempt"] = 2
+    folder = tmp_path / "1-2"
+    folder.mkdir()
+    change_attempt(tmp_path, run)
+    job.update(run_attempt=2, steps=[{"name": "Set up job"}, *job["steps"]])
+    save(folder / "jobs.json", dict(total_count=1, jobs=[job]))
+    with pytest.raises(ValueError, match="duplicate job"):
+        assess(tmp_path)
+    job.update(id=99, html_url=BASE + "1/job/99")
+    save(folder / "jobs.json", dict(total_count=1, jobs=[job]))
+    save(tmp_path / "1-1/attempt.json", {**run, "run_attempt": 1, "conclusion": "cancelled"})
+    rows = assess(tmp_path)["attempts"]
+    assert rows[0]["state"] == "incomplete"
+    assert rows[1]["state"] == "missing_evidence" and rows[1]["queue_s"] == 11
+
+
+def test_no_success_substitution_missing_job_or_timestamp(tmp_path):
+    job, _, _ = fixture(tmp_path, 6)
+    save(tmp_path / "1-1/jobs.json", dict(total_count=0, jobs=[]))
+    assert not assess(tmp_path)["measured"]
+    job["completed_at"] = None
+    save(tmp_path / "6-1/jobs.json", dict(total_count=1, jobs=[job]))
+    assert next(r for r in assess(tmp_path)["attempts"] if r["run_id"] == 6)["runtime_s"] is None
+    job["started_at"] = "2026-12-16T06:00:00"
+    save(tmp_path / "6-1/jobs.json", dict(total_count=1, jobs=[job]))
+    with pytest.raises(ValueError, match="offset"):
+        assess(tmp_path)
+
+
+def test_duplicate_bad_identity_and_local_order(tmp_path):
+    _, run, _ = fixture(tmp_path, 1)
+    with pytest.raises(ValueError, match="disagree"):
+        report(tmp_path, WORKFLOW, CI_ARM_ORDER[::-1])
+    for mutation in (
+        {"id": True},
+        {"workflow_id": 0},
+        {"event": "schedule"},
+        {"path": "other"},
+        {"head_sha": "abc"},
+        {},
+    ):
+        save(tmp_path / "runs.json", dict(total_count=2, workflow_runs=[run, {**run, **mutation}]))
+        with pytest.raises(ValueError):
+            assess(tmp_path)
