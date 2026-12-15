@@ -85,7 +85,7 @@ def _timings(job, order):
     }
 
 
-def _environment(folder, row, setup, digest):
+def _environment(folder, row, setup, digest, attempt):
     """Cache state and checkout identity need job-specific observations from the logs."""
     path = folder / "environment.json"
     source = folder / "ci.yml"
@@ -93,14 +93,29 @@ def _environment(folder, row, setup, digest):
         return None
     data = _read(path)
     sha = data.get("checkout_sha", "")
+    observed_base = None
     if sha != row["head_sha"]:
         # A PR can execute a synthetic merge instead of the submitted head.
         commit = folder / "checkout.json"
         if row["event"] != "pull_request" or not commit.is_file():
             return None
         merge = _read(commit)
-        if merge["sha"] != sha or row["head_sha"] not in [p["sha"] for p in merge["parents"]]:
+        parents = [p["sha"] for p in merge["parents"]]
+        if (
+            merge["sha"] != sha
+            or len(parents) != 2
+            or parents[1] != row["head_sha"]
+            or not re.fullmatch("[0-9a-f]{40}", parents[0])
+            or parents[0] == parents[1]
+            or sha in parents
+        ):
             return None
+        # Fork attempts can have no PR records. Never substitute today's base for an absent historical one.
+        refs = attempt.get("pull_requests", [])
+        if refs:
+            if any([ref["base"]["sha"], ref["head"]["sha"]] != parents for ref in refs):
+                return None
+            observed_base = parents[0]
     if (
         hashlib.sha256(source.read_bytes()).hexdigest() == digest
         and data.get("job_id") == row["job_id"]
@@ -112,7 +127,8 @@ def _environment(folder, row, setup, digest):
         and data.get("uv") == setup["version"]
         and re.fullmatch(re.escape(row["job_url"]) + r"#step:\d+:\d+", data.get("evidence", ""))
     ):
-        return {k: data[k] for k in ("checkout_sha", "ubuntu", "python", "uv", "cache", "evidence")}
+        observed = {k: data[k] for k in ("checkout_sha", "ubuntu", "python", "uv", "cache", "evidence")}
+        return dict(observed, attempt_base_sha=observed_base)
     return None
 
 
@@ -157,7 +173,7 @@ def _attempt(folder, run, number, spec, order, setup, digest):
     _positive(job["runner_id"])
     _identity(job, labels=[spec["runs-on"]])
     row.update(_timings(job, order))
-    row["environment"] = _environment(folder, row, setup, digest)
+    row["environment"] = _environment(folder, row, setup, digest, attempt)
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
         row["state"] = "observed" if row["complete_timing"] and row["environment"] else "missing_evidence"
