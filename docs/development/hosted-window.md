@@ -41,6 +41,15 @@ jobs still changing before interpreting the result. Keep runs with no job and
 failed jobs with no runner. A pair of API timestamps alone cannot establish a
 runtime.
 
+The `start` file sets the inclusive UTC lower bound on **run creation**.
+For example, a run created at 23:00 with an offset of −01:00 belongs to
+the next UTC day. A retry shares its original creation timestamp. Include
+a run that began before the intended window by explicitly extending the
+window and collecting that entire interval. A run outside the declared
+interval invalidates the snapshot. The report records `window_start_utc`
+or `null` for earlier snapshots without a marker. Verify the date and
+inventory separately before using an undated result.
+
 ## Record checkout, environment and cache evidence
 
 Follow the job URL and inspect the logs. In its attempt directory, record an
@@ -54,6 +63,12 @@ insufficient. An observation without evidence stays in the report.
 | `ubuntu`, `python`, `uv` | Version strings from the runner image and tool logs, such as `24.04`, `3.14.10` and `0.13.6` |
 | `cache` | `warm` for a confirmed dependency-cache restore, `cold` for a confirmed miss on a fresh runner |
 | `evidence` | Link to the cache log line using the job URL plus `#step:N:L` |
+
+Record job IDs as integers. The evidence link requires positive step
+and line numbers. Open that exact line to verify the cache outcome. The
+offline tool checks the reference format and job identity only. Duplicate
+JSON fields invalidate the snapshot because they could hide conflicting
+observations.
 
 Do not infer cache state from runtime. Save the matching workflow bytes too.
 For a PR merge retain the commit response. The merge must have exactly two
@@ -86,7 +101,10 @@ jobs in completion order remain selected even when a cache record or step is
 missing. Both cache states are required. `--check` exits 1 when the window is
 incomplete and 2 on malformed input. Omit it for a descriptive report.
 
-Queue time runs from job creation to runner start. Setup runs from runner start
+Queue time runs from job creation to runner start. A job timestamp before
+workflow creation leaves the queue duration unknown and the timing
+incomplete. The row keeps its position among the first five successes.
+Setup runs from runner start
 to the first gate arm. The report shows each arm in seconds and separates gaps
 and teardown as `other_s`. Runtime covers start through completion, excluding
 queue time. Minimum headroom is the workflow ceiling minus the slowest complete
