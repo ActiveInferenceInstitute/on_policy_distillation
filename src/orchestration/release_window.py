@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, date, datetime
 import hashlib
 import json
 from pathlib import Path
@@ -15,8 +15,28 @@ WORKFLOW_ID = 404005963
 PREFIX = "uv run --extra dev python scripts/gate.py "
 
 
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate field in a retained JSON record")
+        result[key] = value
+    return result
+
+
 def _read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+
+
+def _window_start(root):
+    """Preserve undated inventories and enforce the documented UTC bound when supplied."""
+    try:
+        marker = (root / "start").read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return None
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", marker):
+        raise ValueError("expected a YYYY-MM-DD window start")
+    return date.fromisoformat(marker)
 
 
 def _identity(record, **expected):
@@ -44,10 +64,11 @@ def _elapsed(start, end):
     return (end - start).total_seconds() if start and end and start <= end else None
 
 
-def _timings(job, order):
+def _timings(job, order, run_created):
     """Use the job's creation time because a retry shares the original run creation."""
     start, end = _stamp(job.get("started_at")), _stamp(job.get("completed_at"))
-    queue = _elapsed(_stamp(job.get("created_at")), start)
+    created = _stamp(job.get("created_at"))
+    queue = _elapsed(created, start) if _elapsed(run_created, created) is not None else None
     total = _elapsed(start, end)
     previous = start
     names = []
@@ -118,14 +139,15 @@ def _environment(folder, row, setup, digest, attempt):
             observed_base = parents[0]
     if (
         hashlib.sha256(source.read_bytes()).hexdigest() == digest
-        and data.get("job_id") == row["job_id"]
+        and type(data.get("job_id")) is int
+        and data["job_id"] == row["job_id"]
         and data.get("head_sha") == row["head_sha"]
         and re.fullmatch("[0-9a-f]{40}", sha)
         and data.get("cache") in ("warm", "cold")
         and re.fullmatch(r"\d{2}\.\d{2}", data.get("ubuntu", ""))
         and re.fullmatch(re.escape(setup["python-version"]) + r"\.\d+", data.get("python", ""))
         and data.get("uv") == setup["version"]
-        and re.fullmatch(re.escape(row["job_url"]) + r"#step:\d+:\d+", data.get("evidence", ""))
+        and re.fullmatch(re.escape(row["job_url"]) + r"#step:[1-9][0-9]*:[1-9][0-9]*", data.get("evidence", ""))
     ):
         observed = {k: data[k] for k in ("checkout_sha", "ubuntu", "python", "uv", "cache", "evidence")}
         return dict(observed, attempt_base_sha=observed_base)
@@ -172,7 +194,7 @@ def _attempt(folder, run, number, spec, order, setup, digest):
         return row
     _positive(job["runner_id"])
     _identity(job, labels=[spec["runs-on"]])
-    row.update(_timings(job, order))
+    row.update(_timings(job, order, _stamp(run["created_at"])))
     row["environment"] = _environment(folder, row, setup, digest, attempt)
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
@@ -191,6 +213,7 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
     if tuple(s["run"][len(PREFIX) :] for s in steps if s.get("run", "").startswith(PREFIX)) != order:
         raise ValueError("workflow and local gate disagree")
     budget = spec["timeout-minutes"] * 60
+    window_start = _window_start(root)
     inventory = _read(root / "runs.json")
     _identity(inventory, total_count=len(inventory["workflow_runs"]))
     rows = []
@@ -206,6 +229,11 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
             or not re.fullmatch("[0-9a-f]{40}", run["head_sha"])
         ):
             raise ValueError("invalid or repeated workflow run")
+        created = _stamp(run["created_at"])
+        if created is None:
+            raise ValueError("missing workflow creation time")
+        if window_start and created.astimezone(UTC).date() < window_start:
+            raise ValueError("workflow run before the declared window")
         seen.add(rid)
         for number in range(1, _positive(run["run_attempt"]) + 1):
             rows.append(_attempt(root / f"{rid}-{number}", run, number, spec, order, setup, digest))
@@ -225,6 +253,7 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
     slowest = max((r["runtime_s"] for r in first), default=None) if measured else None
     return {
         "workflow_sha256": digest,
+        "window_start_utc": window_start.isoformat() if window_start else None,
         "budget_s": budget,
         "attempts": rows,
         "first_five": [r["job_id"] for r in first],
