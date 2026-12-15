@@ -56,7 +56,13 @@ insufficient. An observation without evidence stays in the report.
 | `evidence` | Link to the cache log line using the job URL plus `#step:N:L` |
 
 Do not infer cache state from runtime. Save the matching workflow bytes too.
-For a PR merge retain the commit response to verify the head parent.
+For a PR merge retain the commit response. The merge must have exactly two
+distinct parents, with the submitted head second. When the attempt lists PR
+references, each must match both parents in base-then-head order. Some attempt
+records have an empty `pull_requests` array. In that case `attempt_base_sha`
+is null and the first parent's identity remains independently unverified.
+Preserve the attempt record in full, since dropping these fields removes
+historical evidence.
 
 ```bash
 sha=$(jq -r .checkout_sha "$dir/environment.json")

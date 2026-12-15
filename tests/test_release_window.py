@@ -277,3 +277,43 @@ def test_duplicate_bad_identity_and_local_order(tmp_path):
         save(tmp_path / "runs.json", dict(total_count=2, workflow_runs=[run, {**run, **mutation}]))
         with pytest.raises(ValueError):
             assess(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "parents,base,expected",
+    [
+        ([SHA], None, False),
+        ([SHA, SHA], None, False),
+        ([SHA, "e" * 40], None, False),
+        (["e" * 40, "e" * 40, SHA], None, False),
+        (["invalid", SHA], None, False),
+        (["e" * 40, SHA], "c" * 40, False),
+        (["e" * 40, SHA], "e" * 40, True),
+        (["e" * 40, SHA], None, True),
+    ],
+)
+def test_synthetic_parent_order_and_attempt_base(tmp_path, parents, base, expected):
+    _, run, details = fixture(tmp_path, 5)
+    run["event"] = "pull_request"
+    run["pull_requests"] = [] if not base else [{"head": {"sha": SHA}, "base": {"sha": base}}]
+    change_attempt(tmp_path, run)
+    folder = tmp_path / "5-1"
+    merge = "a" * 40
+    save(folder / "environment.json", {**details, "checkout_sha": merge})
+    save(folder / "checkout.json", {"sha": merge, "parents": [{"sha": p} for p in parents]})
+    result = assess(tmp_path)
+    assert result["measured"] is expected
+    if expected:
+        assert result["attempts"][-1]["environment"]["attempt_base_sha"] == base
+
+
+def test_distinct_head_in_attempt_reference_is_not_a_fallback(tmp_path):
+    _, run, details = fixture(tmp_path, 5)
+    run["event"] = "pull_request"
+    run["pull_requests"] = [{"head": {"sha": "f" * 40}, "base": {"sha": "c" * 40}}]
+    change_attempt(tmp_path, run)
+    folder = tmp_path / "5-1"
+    merge = "a" * 40
+    save(folder / "environment.json", {**details, "checkout_sha": merge})
+    save(folder / "checkout.json", {"sha": merge, "parents": [{"sha": "c" * 40}, {"sha": SHA}]})
+    assert not assess(tmp_path)["measured"]
