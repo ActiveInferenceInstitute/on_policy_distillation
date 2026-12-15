@@ -1,0 +1,97 @@
+# Measuring the hosted release window
+
+[Issue 56](https://github.com/ActiveInferenceInstitute/on_policy_distillation/issues/56)
+asks how much of the Ubuntu job budget remains after setup and all six
+[gate arms](gate.md). The [offline report](../../scripts/measure_release_window.py)
+reads retained evidence. It makes no network requests and never starts a job.
+
+## Retain the complete window
+
+When hosted execution resumes, record the UTC date on which it resumed. Set
+`START` to that date in YYYY-MM-DD format. Keep a **new** directory for each
+snapshot. Include all conclusions, branches and retries. The commands below use
+read-only GitHub CLI requests and jq. Protect raw logs as private evidence.
+
+```bash
+set -eu
+: "${START:?Set the first date of hosted measurements in UTC}"
+repo=ActiveInferenceInstitute/on_policy_distillation
+api="repos/$repo/actions"
+bundle="output/window-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p output
+mkdir "$bundle"
+printf '%s\n' "$START" > "$bundle/start"
+gh api "$api/workflows/ci.yml/runs?created=%3E%3D$START&per_page=100" > "$bundle/runs.json"
+jq -e '.total_count == (.workflow_runs | length)' "$bundle/runs.json"
+jq -r '.workflow_runs[] | .id as $id | range(1; .run_attempt+1) | [$id,.] | @tsv' \
+    "$bundle/runs.json" > "$bundle/attempts.tsv"
+while read -r run attempt; do
+    dir="$bundle/$run-$attempt"
+    mkdir "$dir"
+    path="$api/runs/$run/attempts/$attempt"
+    gh api "$path" > "$dir/attempt.json"
+    gh api "$path/jobs" > "$dir/jobs.json"
+done < "$bundle/attempts.tsv"
+```
+
+If a single page is too short, retain every page and combine the
+`workflow_runs` arrays once under the original `total_count` before proceeding.
+Use bounded date ranges when the API caps a search. Inspect pagination and any
+jobs still changing before interpreting the result. Keep runs with no job and
+failed jobs with no runner. A pair of API timestamps alone cannot establish a
+runtime.
+
+## Record checkout, environment and cache evidence
+
+Follow the job URL and inspect the logs. In its attempt directory, record an
+`environment.json` with the following fields. Omit this file when evidence is
+insufficient. An observation without evidence stays in the report.
+
+| Field | Required observation |
+| --- | --- |
+| `job_id`, `head_sha` | Numeric job ID and full API head SHA from the matching job |
+| `checkout_sha` | Full commit printed by checkout, which may be a PR merge |
+| `ubuntu`, `python`, `uv` | Version strings from the runner image and tool logs, such as `24.04`, `3.14.10` and `0.13.6` |
+| `cache` | `warm` for a confirmed dependency-cache restore, `cold` for a confirmed miss on a fresh runner |
+| `evidence` | Link to the cache log line using the job URL plus `#step:N:L` |
+
+Do not infer cache state from runtime. Save the matching workflow bytes too.
+For a PR merge retain the commit response. The merge must have exactly two
+distinct parents, with the submitted head second. When the attempt lists PR
+references, each must match both parents in base-then-head order. Some attempt
+records have an empty `pull_requests` array. In that case `attempt_base_sha`
+is null and the first parent's identity remains independently unverified.
+Preserve the attempt record in full, since dropping these fields removes
+historical evidence.
+
+```bash
+sha=$(jq -r .checkout_sha "$dir/environment.json")
+gh api -H 'Accept: application/vnd.github.raw+json' \
+    "repos/$repo/contents/.github/workflows/ci.yml?ref=$sha" > "$dir/ci.yml"
+if [ "$sha" != "$(jq -r .head_sha "$dir/environment.json")" ]; then
+    gh api "repos/$repo/commits/$sha" > "$dir/checkout.json"
+fi
+```
+
+## Interpret the report
+
+```bash
+uv run --locked --extra dev python scripts/measure_release_window.py "$bundle" --check > "$bundle/report.json"
+```
+
+The reducer checks identity, step order, timestamps and the workflow digest
+against this checkout. Its input is a retained snapshot, so review the original
+log lines and the inventory boundaries independently. The first five successful
+jobs in completion order remain selected even when a cache record or step is
+missing. Both cache states are required. `--check` exits 1 when the window is
+incomplete and 2 on malformed input. Omit it for a descriptive report.
+
+Queue time runs from job creation to runner start. Setup runs from runner start
+to the first gate arm. The report shows each arm in seconds and separates gaps
+and teardown as `other_s`. Runtime covers start through completion, excluding
+queue time. Minimum headroom is the workflow ceiling minus the slowest complete
+runtime and may be negative. For a timeout, inspect the last step and the
+longest measured arm before proposing a change. Preserve coverage, negative
+controls, the artifact chain and the upstream pin. Interrupted attempts never
+establish successful completion. A measured sample alone cannot certify a
+future timeout ceiling.
