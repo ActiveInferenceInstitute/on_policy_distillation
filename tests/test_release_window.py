@@ -317,3 +317,72 @@ def test_distinct_head_in_attempt_reference_is_not_a_fallback(tmp_path):
     save(folder / "environment.json", {**details, "checkout_sha": merge})
     save(folder / "checkout.json", {"sha": merge, "parents": [{"sha": "c" * 40}, {"sha": SHA}]})
     assert not assess(tmp_path)["measured"]
+
+
+def test_declared_start_rejects_earlier_runs_by_utc_instant(tmp_path):
+    fixture(tmp_path, 5)
+    marker = tmp_path / "start"
+    marker.write_text("2026-12-16\n")
+    run = json.loads((tmp_path / "1-1/attempt.json").read_text())
+    run["created_at"] = "2026-12-15T23:00:00-01:00"
+    inventory = json.loads((tmp_path / "runs.json").read_text())
+    inventory["workflow_runs"][-1] = run
+    save(tmp_path / "1-1/attempt.json", run)
+    save(tmp_path / "runs.json", inventory)
+    assert assess(tmp_path)["measured"]
+    marker.write_text("2026-12-17\n")
+    with pytest.raises(ValueError, match="before the declared window"):
+        assess(tmp_path)
+    marker.write_text("20261216")
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        assess(tmp_path)
+
+
+def test_undated_snapshot_remains_identifiable(tmp_path):
+    fixture(tmp_path)
+    assert assess(tmp_path)["window_start_utc"] is None
+    (tmp_path / "start").write_text("2026-12-15")
+    assert assess(tmp_path)["window_start_utc"] == "2026-12-15"
+
+
+def test_job_before_workflow_cannot_be_replaced_by_a_later_success(tmp_path):
+    fixture(tmp_path, 6)
+    path = tmp_path / "2-1/jobs.json"
+    jobs = json.loads(path.read_text())
+    jobs["jobs"][0]["created_at"] = "2026-12-16T01:59:45+00:00"
+    save(path, jobs)
+    summary = assess(tmp_path)
+    assert summary["first_five"] == [11, 12, 13, 14, 15]
+    assert not summary["measured"] and summary["minimum_headroom_s"] is None
+    row = summary["attempts"][1]
+    assert row["state"] == "missing_evidence" and not row["complete_timing"]
+    assert row["queue_s"] is None and row["runtime_s"] == 5400
+
+
+@pytest.mark.parametrize("mutation", ["step", "line", "id"])
+def test_cache_log_reference_requires_positive_coordinates_and_integer_job_id(tmp_path, mutation):
+    fixture(tmp_path, 5)
+    path = tmp_path / "1-1/environment.json"
+    record = json.loads(path.read_text())
+    if mutation == "id":
+        record["job_id"] = float(record["job_id"])
+    else:
+        coords = "0:5" if mutation == "step" else "4:0"
+        record["evidence"] = record["evidence"].split("#")[0] + "#step:" + coords
+    save(path, record)
+    assert not assess(tmp_path)["measured"]
+
+
+def test_conflicting_cache_observations_cannot_supply_both_cache_states(tmp_path):
+    fixture(tmp_path, 5)
+    path = tmp_path / "1-1/environment.json"
+    path.write_text('{"cache": "warm", ' + path.read_text()[1:])
+    with pytest.raises(ValueError, match="duplicate field"):
+        assess(tmp_path)
+
+
+def test_run_needs_a_creation_instant_even_without_a_start_file(tmp_path):
+    _, run, _ = fixture(tmp_path)
+    change_attempt(tmp_path, {**run, "created_at": None})
+    with pytest.raises(ValueError, match="missing workflow creation time"):
+        assess(tmp_path)
