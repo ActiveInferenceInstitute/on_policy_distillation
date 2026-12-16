@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "repository": "ActiveInferenceInstitute/on_policy_distillation",
+  "tag": "v2026.12.16",
+  "mode": "snapshot",
+  "anchors": [
+    "README.md",
+    "pyproject.toml",
+    "CITATION.cff",
+    ".zenodo.json",
+    "docs/development/gate.md",
+    "scripts/gate.py"
+  ],
+  "rationale": "The 1.0.2 research archive binds the manuscript, simulation software and published results to the deposit DOI."
+}
