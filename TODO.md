@@ -16,7 +16,7 @@ Status: ACTIVE — sustainable maintenance model | Owner: DAF | Last reviewed: 2
 ### 2026-11-13 source-only qualification
 
 Preserved correctness repairs are being qualified through parent-admitted
-GitVault executions, not by treating authored regressions as executed proof.
+local test executions, not by treating authored regressions as executed proof.
 The complete source/receipt/failure inventory is returned in
 `resume-qualification-rl-result.json`. Initial execution exposed validator
 facade forwarding, manuscript-config receipt binding, and cold hydration/release
