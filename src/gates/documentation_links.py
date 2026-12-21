@@ -1,0 +1,191 @@
+"""Check public Markdown paths and the separately staged manuscript figures."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from urllib.parse import unquote
+
+# In a standalone copy without a Git index, exclude build products explicitly.
+_IGNORED = {".git", ".lake", ".pytest_cache", ".ruff_cache", ".venv", "__pycache__", "htmlcov", "output"}
+_INLINE = re.compile(r'!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)')
+_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)")
+_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+# WHY: a hydrated caption can contain square brackets (matrix dimensions).
+# The closing ]( and the adjacent Pandoc identifier delimit the binding.
+_FIGURE = re.compile(r"^!\[(?:(?!\]\().)*\]\(([^)\s]+)\)\{#(fig:[\w-]+)(?=\s|\})", re.MULTILINE)
+_TEX_IMAGE = re.compile(r"\\includegraphics(?:\[(?:(?!\\includegraphics).)*?\])?\{([^{}]+)\}", re.DOTALL)
+FigureLinks = list[tuple[str, str]]
+
+
+def expected_figures(root: Path) -> dict[str, FigureLinks]:
+    """Derive each chapter's ordered image paths and labels independently of the staged files."""
+    from manuscript.sheaf import default_manifest_path, load_manifest
+    from visualizations.figure_registry import load_figure_registry, load_section_figures
+
+    manifest = load_manifest(default_manifest_path(root))
+    pages = {section.id: section.output_name for section in manifest.sections if section.should_compose()}
+    pages["coverage_page"] = "00_00_sheaf_coverage.md"
+    registry = load_figure_registry(root)
+    refs = load_section_figures(root)
+    if unknown := refs.keys() - pages.keys():
+        raise ValueError(f"unbound figure sections: {sorted(unknown)}")
+    expected: dict[str, FigureLinks] = {name: [] for name in ("00_abstract.md", "17_conclusion.md", "99_references.md")}
+    for section, name in pages.items():
+        expected[name] = [
+            (f"../../output/figures/{registry[ref.figure_id].filename}", f"fig:{ref.figure_id}")
+            for ref in refs.get(section, ())
+            if ref.labeled
+        ]
+    if not any(expected.values()):
+        raise ValueError("no manuscript figure links declared")
+    return expected
+
+
+def check_staged_page(page: Path, expected: FigureLinks) -> None:
+    """Require the authored image links and their real targets relative to this hydrated page."""
+    from manuscript.hydrate import collect_manuscript_tokens
+
+    if not page.is_file() or page.is_symlink() or not page.stat().st_size:
+        raise ValueError(f"missing hydrated page: {page.name}")
+    text = page.read_text(encoding="utf-8")
+    if collect_manuscript_tokens(text):
+        raise ValueError(f"unresolved tokens in {page.name}")
+    actual = _FIGURE.findall(text)
+    if actual != expected:
+        raise ValueError(f"{page.name}: expected {expected}, found {actual}")
+    figures = page.parent.parent.resolve() / "figures"
+    for href, _ in actual:
+        target = page.parent / href
+        if target.resolve().parent != figures or target.is_symlink() or not target.is_file() or not target.stat().st_size:
+            raise ValueError(f"{page.name}: invalid staged image {href}")
+
+
+def check_staged_figures(root: Path) -> None:
+    """Check the hydrated edition and authenticate its linked bytes with the native figure records."""
+    from roadmap_tracks.integration_audit_artifacts import figure_hash_row_current
+
+    output = root.resolve() / "output"
+    expected = expected_figures(root)
+    for name, links in expected.items():
+        source = root / "docs/manuscript" / name
+        if _FIGURE.findall(source.read_text(encoding="utf-8")) != links:
+            raise ValueError(f"{name}: source links differ from section bindings")
+        check_staged_page(output / "manuscript" / name, links)
+
+    registry = json.loads((output / "figures/figure_registry.json").read_bytes())
+    manifest = json.loads((output / "reports/figure_hash_manifest.json").read_bytes())
+    rows = {row["path"]: row for row in manifest["rows"]}
+    if len(rows) != len(manifest["rows"]):
+        raise ValueError("duplicate figure hash records")
+    for links in expected.values():
+        for href, label in links:
+            name = Path(href).name
+            row = rows.get(f"output/figures/{name}", {})
+            spec = registry.get(label, {})
+            if spec.get("label") != label or spec.get("filename") != name or not figure_hash_row_current(root, row):
+                raise ValueError(f"{label}: invalid staged figure evidence for {name}")
+
+
+def check_combined_figures(root: Path, tex: str) -> None:
+    """Require the hydrated chapters and their images in the order consumed by Pandoc."""
+    chapters = expected_figures(root)
+    # The native combiner places the coverage page after the numbered body.
+    order = sorted(chapters, key=lambda name: ("sheaf_coverage" in name, name))
+    expected = [pair for name in order for pair in chapters[name]]
+    combined = root / "output/pdf/_combined_manuscript.md"
+    text = combined.read_text(encoding="utf-8")
+    pages = root / "output/manuscript"
+    if text != "\n\n".join((pages / name).read_text(encoding="utf-8") for name in order):
+        raise ValueError(f"{combined.name} differs from the hydrated chapters")
+    if _FIGURE.findall(text) != expected:
+        raise ValueError(f"figure links differ in {combined.name}")
+    if _TEX_IMAGE.findall(tex) != [href for href, _ in expected]:
+        raise ValueError("figure links differ in emitted TeX")
+
+
+def tracked_files(project_root: Path) -> set[Path]:
+    """Read exact path spellings from Git, walking only standalone copies without an index."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(project_root), "ls-files", "-z"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        if (project_root / ".git").exists():
+            raise
+        return {
+            path.relative_to(project_root)
+            for path in project_root.rglob("*")
+            if path.is_file()
+            and not _IGNORED.intersection(path.relative_to(project_root).parts)
+            and not path.is_relative_to(project_root / "lean/build")
+        }
+    return {Path(os.fsdecode(name)) for name in result.stdout.split(b"\0") if name}
+
+
+def iter_link_targets(text: str) -> list[tuple[int, str]]:
+    """Collect inline links, images and reference definitions outside fenced examples."""
+    targets: list[tuple[int, str]] = []
+    in_fence = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for match in _INLINE.finditer(line):
+            targets.append((number, match.group(1)))
+        definition = _DEFINITION.match(line)
+        if definition:
+            targets.append((number, definition.group(1)))
+    return targets
+
+
+def broken_links(
+    project_root: Path,
+    files: list[Path],
+    *,
+    tracked: set[Path] | None = None,
+    chapters: dict[str, FigureLinks] | None = None,
+) -> list[str]:
+    """Require public relative destinations to exist in both the source tree and checkout."""
+    if tracked is None:
+        tracked = tracked_files(project_root)
+    directories = {parent for path in tracked for parent in path.parents}
+    broken: list[str] = []
+    manuscript = project_root / "docs/manuscript"
+    chapters = chapters or {}
+    for name in chapters:
+        if Path("docs/manuscript") / name not in tracked:
+            broken.append(f"missing manuscript source: {name}")
+    for source in files:
+        relative = source.relative_to(project_root)
+        if not source.is_file():
+            broken.append(f"missing source: {relative}")
+            continue
+        text = source.read_text(encoding="utf-8")
+        if source.parent == manuscript and source.name in chapters:
+            if _FIGURE.findall(text) != chapters[source.name]:
+                broken.append(f"{relative}: figure links differ from section bindings")
+            # Only registered images in their numbered section may refer to staged output.
+            text = _FIGURE.sub("", text)
+        for number, raw in iter_link_targets(text):
+            target = raw.strip("<>")
+            if target.startswith(("/", "~")) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
+                continue
+            path = unquote(target.split("#", 1)[0].split("?", 1)[0])
+            if not path:
+                continue
+            # WHY: resolving symlinks first can turn an untracked spelling into a tracked one.
+            name = Path(os.path.normpath(relative.parent / path))
+            dest = project_root / name
+            valid = (name in tracked and dest.is_file()) or (name in directories and dest.is_dir())
+            if not valid or not dest.resolve().is_relative_to(project_root.resolve()):
+                broken.append(f"{relative}:{number} -> {target}")
+    return broken

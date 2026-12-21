@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1159
+Total documented definitions: 1161
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -439,6 +439,18 @@ Total documented definitions: 1159
 | 354 | `function` | `validate_typed_claim_evidence` | docstring | Validate optional typed evidence declarations in ``claim_ledger.yaml``. |
 | 370 | `function` | `validate_claim_ledger` | inventory fallback | Inventory fallback for function `validate_claim_ledger` defined at `src/gates/claim_ledger.py:370`. |
 | 412 | `function` | `verify_claim_bindings` | docstring | Semantic claim bindings -- tie manuscript values/adjectives to their oracles. |
+
+## `src/gates/documentation_links.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 24 | `function` | `expected_figures` | docstring | Derive each chapter's ordered image paths and labels independently of the staged files. |
+| 48 | `function` | `check_staged_page` | docstring | Require the authored image links and their real targets relative to this hydrated page. |
+| 67 | `function` | `check_staged_figures` | docstring | Check the hydrated edition and authenticate its linked bytes with the native figure records. |
+| 93 | `function` | `check_combined_figures` | docstring | Require the hydrated chapters and their images in the order consumed by Pandoc. |
+| 110 | `function` | `tracked_files` | docstring | Read exact path spellings from Git, walking only standalone copies without an index. |
+| 132 | `function` | `iter_link_targets` | docstring | Collect inline links, images and reference definitions outside fenced examples. |
+| 150 | `function` | `broken_links` | docstring | Require public relative destinations to exist in both the source tree and checkout. |
 
 ## `src/gates/lean.py`
 
@@ -1650,12 +1662,7 @@ Total documented definitions: 1159
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 38 | `function` | `tracked_markdown` | docstring | The Markdown files Git tracks under the project root. |
-| 62 | `function` | `iter_link_targets` | docstring | Every link target in one file, with its 1-based line number. |
-| 80 | `function` | `target_path` | docstring | The path part of a link target, without its `#fragment` or `?query`. |
-| 85 | `function` | `is_checkable` | docstring | Whether a link target names a repository-relative path this check owns. |
-| 103 | `function` | `broken_links` | docstring | Every unresolved relative target, as `file:line -> target` rows. |
-| 117 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/check_docs_links.py:117`. |
+| 22 | `function` | `main` | docstring | Run the source check by default, with an explicit read-only check for a built edition. |
 
 ## `scripts/compose_manuscript.py`
 

@@ -46,9 +46,13 @@ def test_declared_typography_reaches_emitted_tex() -> None:
     (pandoc → LaTeX, no PDF compile) using the same preamble include and geometry
     variable as the canonical PDF render, so the gate always runs instead of skipping.
     """
+    from gates.documentation_links import check_combined_figures
     from manuscript.pdf_render import render_combined_tex
 
     tex = render_combined_tex(PROJECT_ROOT).read_text(encoding="utf-8")
+    check_combined_figures(PROJECT_ROOT, tex)
+    with pytest.raises(ValueError, match="emitted TeX"):
+        check_combined_figures(PROJECT_ROOT, tex.replace(r"\includegraphics", "", 1))
     config = yaml.safe_load(CONFIG.read_text())
     geometry = (config.get("metadata") or {}).get("geometry", "")
     assert geometry and geometry in tex, f"declared geometry {geometry!r} did not reach the emitted tex"
