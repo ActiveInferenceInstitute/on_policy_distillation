@@ -78,6 +78,38 @@ def test_render_pdf_script_is_thin_facade() -> None:
     assert "def build_cover_tex" not in src
     assert "subprocess.run" not in src
 
+    # Load each real CLI without running main or inheriting another CLI's imports.
+    probe = """
+import json
+import runpy
+import sys
+from importlib.metadata import distributions
+from pathlib import Path
+
+script = Path(sys.argv[1])
+src = script.parents[1] / "src"
+sys.path[:] = [str(script.parent)] + [p for p in sys.path if Path(p).resolve() != src]
+if sys.argv[2] == "editable":
+    sys.path.append(str(src))
+before = sys.path.copy()
+runpy.run_path(str(script))
+packages = sorted((dist.metadata["Name"], dist.version) for dist in distributions())
+print(json.dumps([before, sys.path, packages]))
+"""
+    scripts = ("record_negative_controls.py", "validate_outputs.py", "z_generate_manuscript_variables.py", "render_pdf.py")
+    for context in ("standalone", "editable"):
+        profiles = {}
+        for script in scripts:
+            output = subprocess.check_output(
+                [sys.executable, "-I", "-B", "-c", probe, str(PROJECT_ROOT / "scripts" / script), context],
+                cwd=PROJECT_ROOT,
+            )
+            before, after, packages = json.loads(output)
+            assert after == [str(PROJECT_ROOT / "src"), *before], (script, context)
+            profiles[script] = packages
+        for producer in scripts[:-1]:
+            assert profiles["render_pdf.py"] == profiles[producer], (producer, context)
+
 
 def test_render_helpers_imports_no_infrastructure() -> None:
     """render_helpers.py is self-contained — no monorepo infrastructure import."""
