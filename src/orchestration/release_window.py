@@ -64,11 +64,11 @@ def _elapsed(start, end):
     return (end - start).total_seconds() if start and end and start <= end else None
 
 
-def _timings(job, order, run_created):
-    """Use the job's creation time because a retry shares the original run creation."""
+def _timings(job, order, attempt_created):
+    """Measure queue time from job creation, bounded by the matching attempt."""
     start, end = _stamp(job.get("started_at")), _stamp(job.get("completed_at"))
     created = _stamp(job.get("created_at"))
-    queue = _elapsed(created, start) if _elapsed(run_created, created) is not None else None
+    queue = _elapsed(created, start) if _elapsed(attempt_created, created) is not None else None
     total = _elapsed(start, end)
     previous = start
     names = []
@@ -88,6 +88,7 @@ def _timings(job, order, run_created):
             _elapsed(previous, left) is not None
             and _elapsed(right, end) is not None
             and seconds is not None
+            and step.get("status") == "completed"
             and step["conclusion"] == "success"
         )
         names.append(arm)
@@ -106,7 +107,34 @@ def _timings(job, order, run_created):
     }
 
 
-def _environment(folder, row, setup, digest, attempt):
+def _cache_evidence(job, setup, row, link):
+    """Bind the log line to the pinned restore step, distinct from its post-job save."""
+    name = setup.get("name", f"Run {setup['uses']}")
+    candidates = [step for step in job["steps"] if step["name"] == name]
+    if len(candidates) != 1:
+        return False
+    step = candidates[0]
+    number = step.get("number")
+    start = _stamp(job["started_at"])
+    left = _elapsed(start, _stamp(step.get("started_at")))
+    right = _elapsed(start, _stamp(step.get("completed_at")))
+    # WHY: A failed job can finish during setup, before any gate arm starts.
+    limit = row["setup_s"] if row["setup_s"] is not None else row["runtime_s"]
+    return (
+        type(number) is int
+        and number > 0
+        and sum(s.get("number") == number for s in job["steps"]) == 1
+        and step.get("status") == "completed"
+        and step.get("conclusion") == "success"
+        and left is not None
+        and right is not None
+        and limit is not None
+        and left <= right <= limit
+        and re.fullmatch(re.escape(job["html_url"]) + rf"#step:{number}:[1-9][0-9]*", link) is not None
+    )
+
+
+def _environment(folder, row, setup, digest, attempt, job):
     """Cache state and checkout identity need job-specific observations from the logs."""
     path = folder / "environment.json"
     source = folder / "ci.yml"
@@ -145,24 +173,39 @@ def _environment(folder, row, setup, digest, attempt):
         and re.fullmatch("[0-9a-f]{40}", sha)
         and data.get("cache") in ("warm", "cold")
         and re.fullmatch(r"\d{2}\.\d{2}", data.get("ubuntu", ""))
-        and re.fullmatch(re.escape(setup["python-version"]) + r"\.\d+", data.get("python", ""))
-        and data.get("uv") == setup["version"]
-        and re.fullmatch(re.escape(row["job_url"]) + r"#step:[1-9][0-9]*:[1-9][0-9]*", data.get("evidence", ""))
+        and re.fullmatch(re.escape(setup["with"]["python-version"]) + r"\.\d+", data.get("python", ""))
+        and data.get("uv") == setup["with"]["version"]
+        and _cache_evidence(job, setup, row, data.get("evidence", ""))
     ):
         observed = {k: data[k] for k in ("checkout_sha", "ubuntu", "python", "uv", "cache", "evidence")}
         return dict(observed, attempt_base_sha=observed_base)
     return None
 
 
-def _attempt(folder, run, number, spec, order, setup, digest):
-    attempt = _read(folder / "attempt.json")
-    _identity(
-        attempt,
-        run_attempt=number,
-        **{k: run[k] for k in ("id", "event", "head_sha", "path", "name", "workflow_id", "html_url", "created_at")},
-    )
-    if number == run["run_attempt"]:
-        _identity(attempt, status=run["status"], conclusion=run["conclusion"])
+def _attempt_records(root, run):
+    """Keep the inventory's original run date while checking each rerun's own clock."""
+    previous = None
+    for number in range(1, _positive(run["run_attempt"]) + 1):
+        folder = root / f"{run['id']}-{number}"
+        attempt = _read(folder / "attempt.json")
+        _identity(
+            attempt,
+            run_attempt=number,
+            **{k: run[k] for k in ("id", "event", "head_sha", "path", "name", "workflow_id", "html_url")},
+        )
+        created = _stamp(attempt["created_at"])
+        if number == 1:
+            _identity(attempt, created_at=run["created_at"])
+        elif _elapsed(previous, created) is None:
+            raise ValueError("missing or out-of-order retry creation time")
+        previous = created
+        if number == run["run_attempt"]:
+            _identity(attempt, status=run["status"], conclusion=run["conclusion"])
+        yield folder, attempt
+
+
+def _attempt(folder, run, attempt, spec, order, setup, digest):
+    number = attempt["run_attempt"]
     jobs = _read(folder / "jobs.json")
     _identity(jobs, total_count=len(jobs["jobs"]))
     row = {
@@ -194,8 +237,8 @@ def _attempt(folder, run, number, spec, order, setup, digest):
         return row
     _positive(job["runner_id"])
     _identity(job, labels=[spec["runs-on"]])
-    row.update(_timings(job, order, _stamp(run["created_at"])))
-    row["environment"] = _environment(folder, row, setup, digest, attempt)
+    row.update(_timings(job, order, _stamp(attempt["created_at"])))
+    row["environment"] = _environment(folder, row, setup, digest, attempt, job)
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
         row["state"] = "observed" if row["complete_timing"] and row["environment"] else "missing_evidence"
@@ -209,7 +252,7 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
     config = yaml.safe_load(raw)
     spec = config["jobs"]["release-gate"]
     steps = spec["steps"]
-    (setup,) = [s["with"] for s in steps if s.get("uses", "").startswith("astral-sh/setup-uv@")]
+    (setup,) = [s for s in steps if s.get("uses", "").startswith("astral-sh/setup-uv@")]
     if tuple(s["run"][len(PREFIX) :] for s in steps if s.get("run", "").startswith(PREFIX)) != order:
         raise ValueError("workflow and local gate disagree")
     budget = spec["timeout-minutes"] * 60
@@ -235,8 +278,8 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
         if window_start and created.astimezone(UTC).date() < window_start:
             raise ValueError("workflow run before the declared window")
         seen.add(rid)
-        for number in range(1, _positive(run["run_attempt"]) + 1):
-            rows.append(_attempt(root / f"{rid}-{number}", run, number, spec, order, setup, digest))
+        for folder, attempt in _attempt_records(root, run):
+            rows.append(_attempt(folder, run, attempt, spec, order, setup, digest))
     ids = [r["job_id"] for r in rows if "job_id" in r]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate job")

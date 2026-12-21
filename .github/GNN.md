@@ -79,8 +79,8 @@ version, commit, and checkout path.
 
 ## Action pins
 
-The workflow uses `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1`
-(v7.0.1) and `astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2`
-(v10.3.3, `python-version: "3.14"`). It does **not** use the estate composite
-action. Its estate pin is
+The [release workflow](workflows/ci.yml) pins `actions/checkout` and
+`astral-sh/setup-uv` directly. For [hosted cache evidence](../docs/development/hosted-window.md),
+match the setup step to the action commit in the workflow at the tested
+checkout. The unused estate composite action pin is
 `ActiveInferenceInstitute/.github/.github/actions/setup-python-uv@7159e67315330aac8e414aebae0ad1e999a41448`.
