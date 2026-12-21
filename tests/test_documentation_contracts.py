@@ -86,6 +86,20 @@ def test_public_links_require_tracked_destinations(tmp_path: Path, project_root:
     ]
 
 
+def test_linked_badge_checks_both_destinations(tmp_path: Path) -> None:
+    from gates.documentation_links import broken_links
+
+    page = tmp_path / "README.md"
+    page.write_text("[![DOI](badge.svg)](record.md)\n", encoding="utf-8")
+    badge = tmp_path / "badge.svg"
+    badge.write_text("<svg/>", encoding="utf-8")
+    assert broken_links(tmp_path, [page]) == ["README.md:1 -> record.md"]
+    (tmp_path / "record.md").write_text("# Record\n", encoding="utf-8")
+    assert broken_links(tmp_path, [page]) == []
+    badge.unlink()
+    assert broken_links(tmp_path, [page]) == ["README.md:1 -> badge.svg"]
+
+
 @pytest.mark.parametrize("git_backed", [True, False])
 def test_public_links_reject_build_only_paths_even_in_a_built_copy(tmp_path: Path, git_backed: bool) -> None:
     from scripts.check_docs_links import broken_links
@@ -157,6 +171,33 @@ def test_staged_figure_requires_the_authored_link_and_its_target(project_root: P
     page.unlink()
     with pytest.raises(ValueError, match=name):
         check_staged_page(page, expected)
+
+
+def test_required_figure_reuse_cannot_be_replaced_by_prose(project_root: Path, tmp_path: Path) -> None:
+    from gates.documentation_links import broken_links, expected_figures
+
+    name = "12_results_si_tmaze.md"
+    page = tmp_path / "docs/manuscript" / name
+    page.parent.mkdir(parents=True)
+    original = (project_root / "docs/manuscript" / name).read_text(encoding="utf-8")
+    page.write_text(original, encoding="utf-8")
+    chapters = {name: expected_figures(project_root)[name]}
+    assert broken_links(tmp_path, [page], chapters=chapters) == []
+    reuse = next(line for line in original.splitlines() if line.startswith("*See [@fig:"))
+    page.write_text(original.replace(reuse, "See [@fig:si_tmaze_model_matrices]."), encoding="utf-8")
+    assert broken_links(tmp_path, [page], chapters=chapters) == [
+        f"docs/manuscript/{name}: figure links differ from section bindings"
+    ]
+
+
+def test_saved_edition_cannot_borrow_another_output_tree(tmp_path: Path) -> None:
+    from gates.documentation_links import check_staged_figures
+
+    other = tmp_path / "other"
+    other.mkdir()
+    (tmp_path / "output").symlink_to(other, target_is_directory=True)
+    with pytest.raises(ValueError, match="aliased manuscript stage"):
+        check_staged_figures(tmp_path)
 
 
 def test_flat_documentation_index_is_complete(project_root: Path) -> None:

@@ -51,8 +51,9 @@ def test_declared_typography_reaches_emitted_tex() -> None:
 
     tex = render_combined_tex(PROJECT_ROOT).read_text(encoding="utf-8")
     check_combined_figures(PROJECT_ROOT, tex)
-    with pytest.raises(ValueError, match="emitted TeX"):
-        check_combined_figures(PROJECT_ROOT, tex.replace(r"\includegraphics", "", 1))
+    for command in (r"\includegraphics", r"\emph{See "):
+        with pytest.raises(ValueError, match="emitted TeX"):
+            check_combined_figures(PROJECT_ROOT, tex.replace(command, "%" + command, 1))
     config = yaml.safe_load(CONFIG.read_text())
     geometry = (config.get("metadata") or {}).get("geometry", "")
     assert geometry and geometry in tex, f"declared geometry {geometry!r} did not reach the emitted tex"

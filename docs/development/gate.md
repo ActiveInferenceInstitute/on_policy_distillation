@@ -221,10 +221,12 @@ In public guides, link to the [generator](../../scripts/generate_figures.py)
 and write generated paths such as `output/figures/` as code.
 
 Numbered chapters keep their authored image destinations. The source check
-matches each path and label to the [section bindings](../../figures.yaml) and
+matches each path, label and repeated reference to the
+[section bindings](../../figures.yaml) and
 [manuscript manifest](../manuscript/sheaf/manifest.yaml). The `full` arm
-checks those links from the hydrated pages against the staged images and
-their recorded hashes, then checks the combined Markdown and Pandoc TeX.
+checks the source and hydrated page hashes in the manuscript staleness
+report, resolves the image paths against the staged files, verifies image
+hashes and checks the combined Markdown and Pandoc TeX.
 After that run, repeat the checks on the saved edition without regenerating it.
 
 ```bash
