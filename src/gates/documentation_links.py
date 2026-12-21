@@ -174,9 +174,18 @@ def check_combined_figures(root: Path, tex: str) -> None:
         raise ValueError(f"{combined.name} differs from the hydrated chapters")
     if _figure_links(text) != expected:
         raise ValueError(f"figure links differ in {combined.name}")
-    commands = _TEX_FIGURE.findall(re.sub(r"(?<!\\)%.*", "", tex))
+    live = re.sub(r"(?<!\\)%.*", "", tex)
+    commands = _TEX_FIGURE.findall(live)
     if [path or reuse.replace(r"\_", "_") for path, reuse in commands] != [href or label for href, label in expected]:
         raise ValueError("figure links differ in emitted TeX")
+    images = [(path, label) for path, label in expected if path]
+    labels = re.findall(r"\\label\{(fig:[^{}]+)\}", live)
+    blocks = re.findall(r"\\begin\{figure\}(.*?)\\end\{figure\}", live, re.DOTALL)
+    if len(blocks) != len(images) or labels != [label for _, label in images] or len(set(labels)) != len(labels):
+        raise ValueError("missing or duplicate figure labels in emitted TeX")
+    for block, (path, label) in zip(blocks, images, strict=True):
+        if _TEX_FIGURE.findall(block) != [(path, "")] or rf"\label{{{label}}}" not in block:
+            raise ValueError(f"{label}: mismatched figure block in emitted TeX")
 
 
 def tracked_files(project_root: Path) -> set[Path]:
