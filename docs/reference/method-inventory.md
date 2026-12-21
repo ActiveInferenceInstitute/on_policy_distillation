@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1161
+Total documented definitions: 1163
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -444,13 +444,15 @@ Total documented definitions: 1161
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 24 | `function` | `expected_figures` | docstring | Derive each chapter's ordered image paths and labels independently of the staged files. |
-| 48 | `function` | `check_staged_page` | docstring | Require the authored image links and their real targets relative to this hydrated page. |
-| 67 | `function` | `check_staged_figures` | docstring | Check the hydrated edition and authenticate its linked bytes with the native figure records. |
-| 93 | `function` | `check_combined_figures` | docstring | Require the hydrated chapters and their images in the order consumed by Pandoc. |
-| 110 | `function` | `tracked_files` | docstring | Read exact path spellings from Git, walking only standalone copies without an index. |
-| 132 | `function` | `iter_link_targets` | docstring | Collect inline links, images and reference definitions outside fenced examples. |
-| 150 | `function` | `broken_links` | docstring | Require public relative destinations to exist in both the source tree and checkout. |
+| 25 | `function` | `_prose_lines` | docstring | Keep original line numbers and ignore examples until their matching closing fence. |
+| 39 | `function` | `_figure_links` | docstring | Read labeled image destinations outside code examples and manuscript comments. |
+| 45 | `function` | `expected_figures` | docstring | Derive each chapter's ordered image paths and labels independently of the staged files. |
+| 69 | `function` | `check_staged_page` | docstring | Require the authored image links and their real targets relative to this hydrated page. |
+| 91 | `function` | `check_staged_figures` | docstring | Check the hydrated edition and authenticate its linked bytes with the native figure records. |
+| 117 | `function` | `check_combined_figures` | docstring | Require the hydrated chapters and their images in the order consumed by Pandoc. |
+| 134 | `function` | `tracked_files` | docstring | Read exact path spellings from Git, walking only standalone copies without an index. |
+| 156 | `function` | `iter_link_targets` | docstring | Collect inline links, images and reference definitions outside fenced examples. |
+| 168 | `function` | `broken_links` | docstring | Require public relative destinations to exist in both the source tree and checkout. |
 
 ## `src/gates/lean.py`
 

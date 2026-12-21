@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -13,12 +14,32 @@ from urllib.parse import unquote
 _IGNORED = {".git", ".lake", ".pytest_cache", ".ruff_cache", ".venv", "__pycache__", "htmlcov", "output"}
 _INLINE = re.compile(r'!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)')
 _DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)")
-_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+_FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 # WHY: a hydrated caption can contain square brackets (matrix dimensions).
 # The closing ]( and the adjacent Pandoc identifier delimit the binding.
 _FIGURE = re.compile(r"^!\[(?:(?!\]\().)*\]\(([^)\s]+)\)\{#(fig:[\w-]+)(?=\s|\})", re.MULTILINE)
 _TEX_IMAGE = re.compile(r"\\includegraphics(?:\[(?:(?!\\includegraphics).)*?\])?\{([^{}]+)\}", re.DOTALL)
 FigureLinks = list[tuple[str, str]]
+
+
+def _prose_lines(text: str) -> Iterator[tuple[int, str]]:
+    """Keep original line numbers and ignore examples until their matching closing fence."""
+    fence = ""
+    for number, line in enumerate(text.splitlines(), start=1):
+        marker = _FENCE.match(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not line[marker.end():].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        else:
+            yield number, line
+
+
+def _figure_links(text: str) -> FigureLinks:
+    """Read labeled image destinations outside code examples and manuscript comments."""
+    prose = "\n".join(line for _, line in _prose_lines(text))
+    return _FIGURE.findall(re.sub(r"<!--.*?-->", "", prose, flags=re.DOTALL))
 
 
 def expected_figures(root: Path) -> dict[str, FigureLinks]:
@@ -54,14 +75,17 @@ def check_staged_page(page: Path, expected: FigureLinks) -> None:
     text = page.read_text(encoding="utf-8")
     if collect_manuscript_tokens(text):
         raise ValueError(f"unresolved tokens in {page.name}")
-    actual = _FIGURE.findall(text)
+    actual = _figure_links(text)
     if actual != expected:
         raise ValueError(f"{page.name}: expected {expected}, found {actual}")
     figures = page.parent.parent.resolve() / "figures"
     for href, _ in actual:
         target = page.parent / href
-        if target.resolve().parent != figures or target.is_symlink() or not target.is_file() or not target.stat().st_size:
+        if target.resolve().parent != figures or target.is_symlink() or not target.is_file():
             raise ValueError(f"{page.name}: invalid staged image {href}")
+        with target.open("rb") as image:
+            if image.read(8) != b"\x89PNG\r\n\x1a\n":
+                raise ValueError(f"{page.name}: invalid PNG signature for {href}")
 
 
 def check_staged_figures(root: Path) -> None:
@@ -72,7 +96,7 @@ def check_staged_figures(root: Path) -> None:
     expected = expected_figures(root)
     for name, links in expected.items():
         source = root / "docs/manuscript" / name
-        if _FIGURE.findall(source.read_text(encoding="utf-8")) != links:
+        if _figure_links(source.read_text(encoding="utf-8")) != links:
             raise ValueError(f"{name}: source links differ from section bindings")
         check_staged_page(output / "manuscript" / name, links)
 
@@ -101,7 +125,7 @@ def check_combined_figures(root: Path, tex: str) -> None:
     pages = root / "output/manuscript"
     if text != "\n\n".join((pages / name).read_text(encoding="utf-8") for name in order):
         raise ValueError(f"{combined.name} differs from the hydrated chapters")
-    if _FIGURE.findall(text) != expected:
+    if _figure_links(text) != expected:
         raise ValueError(f"figure links differ in {combined.name}")
     if _TEX_IMAGE.findall(tex) != [href for href, _ in expected]:
         raise ValueError("figure links differ in emitted TeX")
@@ -132,13 +156,7 @@ def tracked_files(project_root: Path) -> set[Path]:
 def iter_link_targets(text: str) -> list[tuple[int, str]]:
     """Collect inline links, images and reference definitions outside fenced examples."""
     targets: list[tuple[int, str]] = []
-    in_fence = False
-    for number, line in enumerate(text.splitlines(), start=1):
-        if _FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for number, line in _prose_lines(text):
         for match in _INLINE.finditer(line):
             targets.append((number, match.group(1)))
         definition = _DEFINITION.match(line)
@@ -171,7 +189,7 @@ def broken_links(
             continue
         text = source.read_text(encoding="utf-8")
         if source.parent == manuscript and source.name in chapters:
-            if _FIGURE.findall(text) != chapters[source.name]:
+            if _figure_links(text) != chapters[source.name]:
                 broken.append(f"{relative}: figure links differ from section bindings")
             # Only registered images in their numbered section may refer to staged output.
             text = _FIGURE.sub("", text)

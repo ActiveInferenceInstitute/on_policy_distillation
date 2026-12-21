@@ -123,29 +123,37 @@ def test_staged_figure_requires_the_authored_link_and_its_target(project_root: P
     name = "02_intro_motivation.md"
     source = tmp_path / "docs/manuscript" / name
     source.parent.mkdir(parents=True)
-    source.write_text(render_section_figures(project_root, "intro_motivation"), encoding="utf-8")
+    figure = render_section_figures(project_root, "intro_motivation")
+    source.write_text(figure, encoding="utf-8")
     page = write_resolved_manuscript(tmp_path, {}) / name
     expected = expected_figures(project_root)[name]
     chapters = {name: expected}
     assert broken_links(tmp_path, [source], chapters=chapters) == []
-    source.write_text("Missing figure.\n", encoding="utf-8")
-    assert broken_links(tmp_path, [source], chapters=chapters) == [
-        f"docs/manuscript/{name}: figure links differ from section bindings"
-    ]
+    invalid = ["Missing figure.\n", f"```md\n{figure}\n```\n", f"<!--\n{figure}\n-->\n"]
+    for text in invalid:
+        source.write_text(text, encoding="utf-8")
+        assert broken_links(tmp_path, [source], chapters=chapters) == [
+            f"docs/manuscript/{name}: figure links differ from section bindings"
+        ]
+    source.write_text(figure, encoding="utf-8")
     target = tmp_path / "output/figures/opd_reader_map.png"
     target.parent.mkdir()
     Image.new("RGB", (2, 2)).save(target)
     check_staged_page(page, expected)
 
     saved = target.read_bytes()
+    target.write_bytes(b"not a PNG")
+    with pytest.raises(ValueError, match="opd_reader_map.png"):
+        check_staged_page(page, expected)
     target.unlink()
     with pytest.raises(ValueError, match="opd_reader_map.png"):
         check_staged_page(page, expected)
     target.write_bytes(saved)
     check_staged_page(page, expected)
-    page.write_text("Missing image.\n", encoding="utf-8")
-    with pytest.raises(ValueError, match=name):
-        check_staged_page(page, expected)
+    for text in invalid:
+        page.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError, match=name):
+            check_staged_page(page, expected)
     page.unlink()
     with pytest.raises(ValueError, match=name):
         check_staged_page(page, expected)
