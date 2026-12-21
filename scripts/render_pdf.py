@@ -8,8 +8,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC = PROJECT_ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+# WHY: Match receipt producers' distribution discovery even when an editable install already exposes src.
+sys.path.insert(0, str(SRC))
 
 from manuscript.pdf_render import _tex_escape, build_cover_tex, render_pdf  # noqa: E402,F401
 

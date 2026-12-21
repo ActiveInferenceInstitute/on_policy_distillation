@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1165
+Total documented definitions: 1168
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -576,8 +576,11 @@ Total documented definitions: 1165
 | 21 | `function` | `_tex_escape` | docstring | Escape the LaTeX special characters that occur in metadata strings. |
 | 38 | `function` | `build_cover_tex` | docstring | Build a standalone title page: title, subtitle, author block, graphical abstract. |
 | 94 | `function` | `_combine_manuscript_markdown` | docstring | Compose + hydrate the sheaf sections into the combined manuscript markdown. |
-| 123 | `function` | `render_combined_tex` | docstring | Render the combined manuscript to standalone LaTeX (`_combined_manuscript.tex`). |
-| 163 | `function` | `render_pdf` | docstring | Compose, hydrate, and render the canonical manuscript PDF. |
+| 114 | `function` | `_combine_sections` | docstring | Join the resolved sections with the coverage pages last. |
+| 127 | `function` | `render_combined_tex` | docstring | Render the combined manuscript to standalone LaTeX (`_combined_manuscript.tex`). |
+| 170 | `function` | `render_pdf` | docstring | Compose, hydrate, and render the canonical manuscript PDF. |
+| 183 | `function` | `_prepare_pdf_command` | docstring | Prepare the Pandoc inputs, output path and exact tools to record on success. |
+| 247 | `function` | `_run_pdf_command` | docstring | Run the conversion and record its output and tool versions only after success. |
 
 ## `src/manuscript/render_helpers.py`
 
