@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1145
+Total documented definitions: 1158
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -918,6 +918,23 @@ Total documented definitions: 1145
 | ---: | --- | --- | --- | --- |
 | 10 | `function` | `analysis_scripts` | inventory fallback | Inventory fallback for function `analysis_scripts` defined at `src/orchestration/pipeline_manifest.py:10`. |
 
+## `src/orchestration/release_window.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 18 | `function` | `_unique` | inventory fallback | Inventory fallback for function `_unique` defined at `src/orchestration/release_window.py:18`. |
+| 27 | `function` | `_read` | inventory fallback | Inventory fallback for function `_read` defined at `src/orchestration/release_window.py:27`. |
+| 31 | `function` | `_window_start` | docstring | Preserve undated inventories and enforce the documented UTC bound when supplied. |
+| 42 | `function` | `_identity` | inventory fallback | Inventory fallback for function `_identity` defined at `src/orchestration/release_window.py:42`. |
+| 48 | `function` | `_positive` | inventory fallback | Inventory fallback for function `_positive` defined at `src/orchestration/release_window.py:48`. |
+| 54 | `function` | `_stamp` | inventory fallback | Inventory fallback for function `_stamp` defined at `src/orchestration/release_window.py:54`. |
+| 63 | `function` | `_elapsed` | inventory fallback | Inventory fallback for function `_elapsed` defined at `src/orchestration/release_window.py:63`. |
+| 67 | `function` | `_timings` | docstring | Use the job's creation time because a retry shares the original run creation. |
+| 110 | `function` | `_cache_evidence` | docstring | Bind the log line to the pinned restore step, distinct from its post-job save. |
+| 137 | `function` | `_environment` | docstring | Cache state and checkout identity need job-specific observations from the logs. |
+| 185 | `function` | `_attempt` | inventory fallback | Inventory fallback for function `_attempt` defined at `src/orchestration/release_window.py:185`. |
+| 233 | `function` | `report` | docstring | Select by completion order before checking provenance to avoid replacing missing evidence. |
+
 ## `src/roadmap_tracks/formal_interop.py`
 
 | line | kind | name | documentation source | summary |
@@ -1732,6 +1749,12 @@ Total documented definitions: 1145
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
 | 17 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/inject_variables.py:17`. |
+
+## `scripts/measure_release_window.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 16 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/measure_release_window.py:16`. |
 
 ## `scripts/qualified_gnn.py`
 

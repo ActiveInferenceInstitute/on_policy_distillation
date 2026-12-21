@@ -7,11 +7,17 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
 from orchestration.release_window import report
 from scripts.gate import CI_ARM_ORDER, CONFORMANCE_WORKFLOW, PROJECT_ROOT
 
 WORKFLOW = PROJECT_ROOT / CONFORMANCE_WORKFLOW
+SETUP_UV = next(
+    step["uses"]
+    for step in yaml.safe_load(WORKFLOW.read_bytes())["jobs"]["release-gate"]["steps"]
+    if step.get("uses", "").startswith("astral-sh/setup-uv@")
+)
 SCRIPT = PROJECT_ROOT / "scripts/measure_release_window.py"
 BASE = "https://github.com/ActiveInferenceInstitute/on_policy_distillation/actions/runs/"
 SHA = "ab" * 20
@@ -46,9 +52,19 @@ def fixture(root: Path, count=1):
             event="push",
             created_at=stamp(-12),
         )
-        steps = [
+        setup = dict(
+            name=f"Run {SETUP_UV}",
+            number=4,
+            status="completed",
+            conclusion="success",
+            started_at=stamp(12),
+            completed_at=stamp(14),
+        )
+        arms = [
             dict(
                 name="Run uv run --extra dev python scripts/gate.py " + arm,
+                number=7 + k,
+                status="completed",
                 conclusion="success",
                 started_at=stamp(100 + k * 100),
                 completed_at=stamp(200 + k * 100 if k < 5 else 5390),
@@ -64,7 +80,7 @@ def fixture(root: Path, count=1):
             html_url=f"{url}/job/{10 + i}",
             runner_id=5,
             labels=["ubuntu-latest"],
-            steps=steps,
+            steps=[setup, *arms],
             created_at=stamp(-11),
             started_at=stamp(0),
             completed_at=stamp(5400),
@@ -152,10 +168,10 @@ def test_mixed_jobs_rejected(tmp_path, field):
         assess(tmp_path)
 
 
-@pytest.mark.parametrize("mutation", ["missing", "order", "overlap", "skipped", "duplicate", "unknown"])
+@pytest.mark.parametrize("mutation", ["missing", "order", "overlap", "skipped", "running", "duplicate", "unknown"])
 def test_six_distinct_successful_nonoverlapping_arms_required(tmp_path, mutation):
     job, _, _ = fixture(tmp_path, 5)
-    steps = job["steps"]
+    setup, *steps = job["steps"]
     if mutation == "missing":
         del steps[3]
     if mutation == "order":
@@ -164,10 +180,13 @@ def test_six_distinct_successful_nonoverlapping_arms_required(tmp_path, mutation
         steps[1]["started_at"] = steps[0]["started_at"]
     if mutation == "skipped":
         steps[4]["conclusion"] = "skipped"
+    if mutation == "running":
+        steps[4]["status"] = "in_progress"
     if mutation == "duplicate":
         steps.append(steps[0])
     if mutation == "unknown":
         steps[0]["name"] += " --wrong"
+    job["steps"] = [setup, *steps]
     save(tmp_path / "5-1/jobs.json", dict(total_count=1, jobs=[job]))
     assert not assess(tmp_path)["measured"]
 
@@ -371,6 +390,78 @@ def test_cache_log_reference_requires_positive_coordinates_and_integer_job_id(tm
         record["evidence"] = record["evidence"].split("#")[0] + "#step:" + coords
     save(path, record)
     assert not assess(tmp_path)["measured"]
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "post_save", "other_arm", "missing", "wrong_pin", "skipped", "running",
+        "duplicate_number", "float_number", "duplicate_setup", "before_start", "after_lint", "reversed",
+    ],
+)
+def test_only_the_pinned_dependency_restore_can_supply_cache_evidence(tmp_path, mutation):
+    fixture(tmp_path, 6)
+    folder = tmp_path / "1-1"
+    jobs = json.loads((folder / "jobs.json").read_text())
+    steps = jobs["jobs"][0]["steps"]
+    setup = steps[0]
+    record = json.loads((folder / "environment.json").read_text())
+    # A cold runner can save a cache after testing. Its post step is a different observation.
+    steps.append({**setup, "name": f"Post Run {SETUP_UV}", "number": 21})
+    if mutation == "post_save":
+        record["evidence"] = record["evidence"].replace("#step:4:", "#step:21:")
+    elif mutation == "other_arm":
+        record["evidence"] = record["evidence"].replace("#step:4:", "#step:7:")
+    elif mutation == "missing":
+        del steps[0]
+    elif mutation == "wrong_pin":
+        setup["name"] = "Run astral-sh/setup-uv@" + "a" * 40
+    elif mutation == "skipped":
+        setup["conclusion"] = "skipped"
+    elif mutation == "running":
+        setup["status"] = "in_progress"
+    elif mutation == "duplicate_number":
+        steps[-1]["number"] = setup["number"]
+    elif mutation == "float_number":
+        setup["number"] = 4.0
+    elif mutation == "duplicate_setup":
+        steps.insert(1, {**setup, "number": 5})
+    elif mutation == "before_start":
+        setup["started_at"] = jobs["jobs"][0]["created_at"]
+    elif mutation == "after_lint":
+        setup["completed_at"] = steps[1]["completed_at"]
+    elif mutation == "reversed":
+        setup["started_at"], setup["completed_at"] = setup["completed_at"], setup["started_at"]
+    save(folder / "jobs.json", jobs)
+    save(folder / "environment.json", record)
+    result = assess(tmp_path)
+    assert result["first_five"] == [11, 12, 13, 14, 15]
+    assert result["attempts"][0]["state"] == "missing_evidence"
+    assert not result["measured"] and result["minimum_headroom_s"] is None
+
+
+def test_cache_step_uses_api_number_even_when_position_changes(tmp_path):
+    job, _, details = fixture(tmp_path, 5)
+    setup = job["steps"][0]
+    setup["number"] = 5
+    job["steps"].append({**setup, "name": f"Post Run {SETUP_UV}", "number": 21})
+    save(tmp_path / "5-1/jobs.json", dict(total_count=1, jobs=[job]))
+    details["evidence"] = job["html_url"] + "#step:5:37"
+    save(tmp_path / "5-1/environment.json", details)
+    assert assess(tmp_path)["measured"]
+
+
+def test_setup_failure_keeps_a_completed_restore_without_success_credit(tmp_path):
+    job, run, _ = fixture(tmp_path)
+    setup = job["steps"][0]
+    job.update(steps=[setup], conclusion="failure", completed_at=setup["completed_at"])
+    change_attempt(tmp_path, {**run, "conclusion": "failure"})
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][0]
+    assert row["environment"]["cache"] == "cold"
+    assert row["state"] == "incomplete" and row["setup_s"] is None
+    assert not result["first_five"] and not result["measured"]
 
 
 def test_conflicting_cache_observations_cannot_supply_both_cache_states(tmp_path):
