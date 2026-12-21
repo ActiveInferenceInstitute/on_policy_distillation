@@ -276,3 +276,11 @@ def test_render_pdf_returns_pandoc_failure(tmp_path: Path, capfd) -> None:
     assert "pandoc render failed" in err
     assert not pdf_out.exists()
     assert not (tmp_path / "docs" / "reproducibility" / "render-receipt.json").exists()
+
+    # A missing script exits with 2, distinguishing propagation from a blanket exit 1.
+    missing = tmp_path / "missing-converter.py"
+    assert pdf_render._run_pdf_command(tmp_path, [sys.executable, str(missing)], pdf_out, (sys.executable,)) == 2
+    err = capfd.readouterr().err
+    assert missing.name in err and "pandoc render failed" in err
+    assert not pdf_out.exists()
+    assert not (tmp_path / "docs" / "reproducibility" / "render-receipt.json").exists()
