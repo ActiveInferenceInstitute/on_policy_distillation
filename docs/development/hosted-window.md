@@ -64,11 +64,17 @@ insufficient. An observation without evidence stays in the report.
 | `cache` | `warm` for a confirmed dependency-cache restore, `cold` for a confirmed miss on a fresh runner |
 | `evidence` | Link to the cache log line using the job URL plus `#step:N:L` |
 
-Record job IDs as integers. The evidence link requires positive step
-and line numbers. Open that exact line to verify the cache outcome. The
-offline tool checks the reference format and job identity only. Duplicate
-JSON fields invalidate the snapshot because they could hide conflicting
-observations.
+Record job IDs as integers. Link to the cache outcome in the pinned
+`Run astral-sh/setup-uv@…` step. A cold job can save a cache during
+`Post Run astral-sh/setup-uv@…` after testing. That save says nothing about
+what the job restored at startup.
+
+Use the step's `number` from `jobs.json` and a positive line number. The
+offline tool matches the job URL and requires a unique, successful setup
+step at that number, completed within the setup interval. Open the exact
+line to confirm the outcome.
+The tool cannot inspect the log text. Duplicate JSON fields invalidate the
+snapshot because they could hide conflicting observations.
 
 Do not infer cache state from runtime. Save the matching workflow bytes too.
 For a PR merge retain the commit response. The merge must have exactly two

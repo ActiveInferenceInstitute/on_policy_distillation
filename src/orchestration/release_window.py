@@ -88,6 +88,7 @@ def _timings(job, order, run_created):
             _elapsed(previous, left) is not None
             and _elapsed(right, end) is not None
             and seconds is not None
+            and step.get("status") == "completed"
             and step["conclusion"] == "success"
         )
         names.append(arm)
@@ -106,7 +107,34 @@ def _timings(job, order, run_created):
     }
 
 
-def _environment(folder, row, setup, digest, attempt):
+def _cache_evidence(job, setup, row, link):
+    """Bind the log line to the pinned restore step, distinct from its post-job save."""
+    name = setup.get("name", f"Run {setup['uses']}")
+    candidates = [step for step in job["steps"] if step["name"] == name]
+    if len(candidates) != 1:
+        return False
+    step = candidates[0]
+    number = step.get("number")
+    start = _stamp(job["started_at"])
+    left = _elapsed(start, _stamp(step.get("started_at")))
+    right = _elapsed(start, _stamp(step.get("completed_at")))
+    # WHY: A failed job can finish during setup, before any gate arm starts.
+    limit = row["setup_s"] if row["setup_s"] is not None else row["runtime_s"]
+    return (
+        type(number) is int
+        and number > 0
+        and sum(s.get("number") == number for s in job["steps"]) == 1
+        and step.get("status") == "completed"
+        and step.get("conclusion") == "success"
+        and left is not None
+        and right is not None
+        and limit is not None
+        and left <= right <= limit
+        and re.fullmatch(re.escape(job["html_url"]) + rf"#step:{number}:[1-9][0-9]*", link) is not None
+    )
+
+
+def _environment(folder, row, setup, digest, attempt, job):
     """Cache state and checkout identity need job-specific observations from the logs."""
     path = folder / "environment.json"
     source = folder / "ci.yml"
@@ -145,9 +173,9 @@ def _environment(folder, row, setup, digest, attempt):
         and re.fullmatch("[0-9a-f]{40}", sha)
         and data.get("cache") in ("warm", "cold")
         and re.fullmatch(r"\d{2}\.\d{2}", data.get("ubuntu", ""))
-        and re.fullmatch(re.escape(setup["python-version"]) + r"\.\d+", data.get("python", ""))
-        and data.get("uv") == setup["version"]
-        and re.fullmatch(re.escape(row["job_url"]) + r"#step:[1-9][0-9]*:[1-9][0-9]*", data.get("evidence", ""))
+        and re.fullmatch(re.escape(setup["with"]["python-version"]) + r"\.\d+", data.get("python", ""))
+        and data.get("uv") == setup["with"]["version"]
+        and _cache_evidence(job, setup, row, data.get("evidence", ""))
     ):
         observed = {k: data[k] for k in ("checkout_sha", "ubuntu", "python", "uv", "cache", "evidence")}
         return dict(observed, attempt_base_sha=observed_base)
@@ -195,7 +223,7 @@ def _attempt(folder, run, number, spec, order, setup, digest):
     _positive(job["runner_id"])
     _identity(job, labels=[spec["runs-on"]])
     row.update(_timings(job, order, _stamp(run["created_at"])))
-    row["environment"] = _environment(folder, row, setup, digest, attempt)
+    row["environment"] = _environment(folder, row, setup, digest, attempt, job)
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
         row["state"] = "observed" if row["complete_timing"] and row["environment"] else "missing_evidence"
@@ -209,7 +237,7 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
     config = yaml.safe_load(raw)
     spec = config["jobs"]["release-gate"]
     steps = spec["steps"]
-    (setup,) = [s["with"] for s in steps if s.get("uses", "").startswith("astral-sh/setup-uv@")]
+    (setup,) = [s for s in steps if s.get("uses", "").startswith("astral-sh/setup-uv@")]
     if tuple(s["run"][len(PREFIX) :] for s in steps if s.get("run", "").startswith(PREFIX)) != order:
         raise ValueError("workflow and local gate disagree")
     budget = spec["timeout-minutes"] * 60
