@@ -3,29 +3,47 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 import yaml
 
+from artifact_fixtures import stage_source_project
 from gate_support import ensure_gate_artifacts
 
 pytestmark = pytest.mark.artifact_slow
 
 
-def _ensure_validation_spine_inputs(project_root: Path) -> None:
+@pytest.fixture
+def spine_root(project_root: Path, tmp_path: Path) -> Path:
+    """Run the intermediate writer without replacing the promoted release artifacts."""
+    from roadmap_tracks.negative_controls import RECEIPT_DIRECTORY
     from validation_spine.artifacts import CORE_ARTIFACT_PRODUCERS
 
     if not all((project_root / rel).is_file() for rel in CORE_ARTIFACT_PRODUCERS):
         ensure_gate_artifacts(project_root)
+    root = stage_source_project(project_root, tmp_path / "spine")
+    # Copy just the declared inputs. The hosted output directory also contains the GNN checkout.
+    for rel in CORE_ARTIFACT_PRODUCERS:
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(project_root / rel, target)
+    if (project_root / RECEIPT_DIRECTORY).is_dir():
+        shutil.copytree(project_root / RECEIPT_DIRECTORY, root / RECEIPT_DIRECTORY)
+    return root
 
 
 @pytest.mark.timeout(300)
-def test_validation_spine_artifacts_are_written(project_root: Path) -> None:
+def test_validation_spine_artifacts_are_written(project_root: Path, spine_root: Path) -> None:
+    from roadmap_tracks.negative_controls import counterexample_payload
     from validation_spine.artifacts import write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    promoted = project_root / "output/data/artifact_provenance.json"
+    before = promoted.read_bytes() if promoted.is_file() else None
+    paths = write_validation_spine_artifacts(spine_root)
+    assert (promoted.read_bytes() if promoted.is_file() else None) == before, "overwrote promoted provenance"
+    assert all(path.is_relative_to(spine_root) for path in paths.values())
 
     provenance = json.loads(paths["provenance"].read_text(encoding="utf-8"))
     replay = json.loads(paths["reproducibility"].read_text(encoding="utf-8"))
@@ -53,22 +71,22 @@ def test_validation_spine_artifacts_are_written(project_root: Path) -> None:
         "policy_comparison_replay",
     }
     assert counterexamples["schema"] == "template_active_inference.counterexample_matrix.v1"
+    assert counterexamples == counterexample_payload(project_root)
     assert counterexamples["all_expected_failures_documented"] is True
     assert all(row["expected_failure"] for row in counterexamples["rows"])
 
 
 @pytest.mark.timeout(300)
-def test_validation_spine_rejects_stale_provenance_hash(project_root: Path) -> None:
+def test_validation_spine_rejects_stale_provenance_hash(spine_root: Path) -> None:
     from validation_spine.artifacts import validate_artifact_provenance, write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    paths = write_validation_spine_artifacts(spine_root)
     original = paths["provenance"].read_text(encoding="utf-8")
     payload = json.loads(original)
     try:
         payload["artifacts"]["output/data/si_graph_world_trace.json"]["sha256"] = "0" * 64
         paths["provenance"].write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        issues = validate_artifact_provenance(project_root)
+        issues = validate_artifact_provenance(spine_root)
     finally:
         paths["provenance"].write_text(original, encoding="utf-8")
 
@@ -76,11 +94,10 @@ def test_validation_spine_rejects_stale_provenance_hash(project_root: Path) -> N
 
 
 @pytest.mark.timeout(300)
-def test_validation_spine_rejects_stale_seed_config_provenance(project_root: Path) -> None:
+def test_validation_spine_rejects_stale_seed_config_provenance(spine_root: Path) -> None:
     from validation_spine.artifacts import validate_artifact_provenance, write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    paths = write_validation_spine_artifacts(spine_root)
     original = paths["provenance"].read_text(encoding="utf-8")
     payload = json.loads(original)
     try:
@@ -88,7 +105,7 @@ def test_validation_spine_rejects_stale_seed_config_provenance(project_root: Pat
         record["deterministic_seed"] = 999
         record["config_digest"] = "0" * 64
         paths["provenance"].write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        issues = validate_artifact_provenance(project_root)
+        issues = validate_artifact_provenance(spine_root)
     finally:
         paths["provenance"].write_text(original, encoding="utf-8")
 
@@ -97,18 +114,17 @@ def test_validation_spine_rejects_stale_seed_config_provenance(project_root: Pat
 
 
 @pytest.mark.timeout(300)
-def test_validation_spine_allows_nonempty_source_commit_drift(project_root: Path) -> None:
+def test_validation_spine_allows_nonempty_source_commit_drift(spine_root: Path) -> None:
     from validation_spine.artifacts import validate_artifact_provenance, write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    paths = write_validation_spine_artifacts(spine_root)
     original = paths["provenance"].read_text(encoding="utf-8")
     payload = json.loads(original)
     try:
         record = payload["artifacts"]["output/data/si_graph_world_trace.json"]
         record["source_commit"] = "0" * 40
         paths["provenance"].write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        issues = validate_artifact_provenance(project_root)
+        issues = validate_artifact_provenance(spine_root)
     finally:
         paths["provenance"].write_text(original, encoding="utf-8")
 
@@ -117,34 +133,32 @@ def test_validation_spine_allows_nonempty_source_commit_drift(project_root: Path
 
 
 @pytest.mark.timeout(300)
-def test_counterexample_matrix_rejects_undocumented_pass(project_root: Path) -> None:
+def test_counterexample_matrix_rejects_undocumented_pass(spine_root: Path) -> None:
     from validation_spine.artifacts import validate_counterexample_matrix, write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    paths = write_validation_spine_artifacts(spine_root)
     original = paths["counterexample"].read_text(encoding="utf-8")
     payload = json.loads(original)
     try:
         payload["rows"][0]["expected_failure"] = False
         paths["counterexample"].write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        issues = validate_counterexample_matrix(project_root)
+        issues = validate_counterexample_matrix(spine_root)
     finally:
         paths["counterexample"].write_text(original, encoding="utf-8")
 
     assert any("expected_failure" in issue for issue in issues)
 
 
-def test_reproducibility_replay_rejects_stale_saved_hash(project_root: Path) -> None:
+def test_reproducibility_replay_rejects_stale_saved_hash(spine_root: Path) -> None:
     from validation_spine.artifacts import validate_reproducibility_replay, write_validation_spine_artifacts
 
-    _ensure_validation_spine_inputs(project_root)
-    paths = write_validation_spine_artifacts(project_root)
+    paths = write_validation_spine_artifacts(spine_root)
     original = paths["reproducibility"].read_text(encoding="utf-8")
     payload = json.loads(original)
     try:
         payload["checks"][0]["saved_sha256"] = "0" * 64
         paths["reproducibility"].write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        issues = validate_reproducibility_replay(project_root)
+        issues = validate_reproducibility_replay(spine_root)
     finally:
         paths["reproducibility"].write_text(original, encoding="utf-8")
 
