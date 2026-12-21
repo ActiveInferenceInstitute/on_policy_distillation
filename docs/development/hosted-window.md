@@ -28,9 +28,9 @@ jq -r '.workflow_runs[] | .id as $id | range(1; .run_attempt+1) | [$id,.] | @tsv
 while read -r run attempt; do
     dir="$bundle/$run-$attempt"
     mkdir "$dir"
-    path="$api/runs/$run/attempts/$attempt"
-    gh api "$path" > "$dir/attempt.json"
-    gh api "$path/jobs" > "$dir/jobs.json"
+    attempt_api="$api/runs/$run/attempts/$attempt"
+    gh api "$attempt_api" > "$dir/attempt.json"
+    gh api "$attempt_api/jobs" > "$dir/jobs.json"
 done < "$bundle/attempts.tsv"
 ```
 
@@ -43,10 +43,12 @@ runtime.
 
 The `start` file sets the inclusive UTC lower bound on **run creation**.
 For example, a run created at 23:00 with an offset of −01:00 belongs to
-the next UTC day. A retry shares its original creation timestamp. Include
-a run that began before the intended window by explicitly extending the
-window and collecting that entire interval. A run outside the declared
-interval invalidates the snapshot. The report records `window_start_utc`
+the next UTC day. The run list keeps the original creation time across
+retries. Each retry can have a later `created_at` in its own `attempt.json`.
+Preserve both timestamps. The first attempt must match the run list, and
+subsequent attempts must be in chronological order. To include an earlier
+run, extend the window and collect that entire interval. A run outside the
+declared interval invalidates the snapshot. The report records `window_start_utc`
 or `null` for earlier snapshots without a marker. Verify the date and
 inventory separately before using an undated result.
 
@@ -72,9 +74,9 @@ what the job restored at startup.
 Use the step's `number` from `jobs.json` and a positive line number. The
 offline tool matches the job URL and requires a unique, successful setup
 step at that number, completed within the setup interval. Open the exact
-line to confirm the outcome.
-The tool cannot inspect the log text. Duplicate JSON fields invalidate the
-snapshot because they could hide conflicting observations.
+line to confirm the outcome. The tool cannot inspect the log text. Duplicate
+JSON fields invalidate the snapshot because they could hide conflicting
+observations.
 
 Do not infer cache state from runtime. Save the matching workflow bytes too.
 For a PR merge retain the commit response. The merge must have exactly two
@@ -107,14 +109,13 @@ jobs in completion order remain selected even when a cache record or step is
 missing. Both cache states are required. `--check` exits 1 when the window is
 incomplete and 2 on malformed input. Omit it for a descriptive report.
 
-Queue time runs from job creation to runner start. A job timestamp before
-workflow creation leaves the queue duration unknown and the timing
+Queue time runs from job creation to runner start. A job created before
+its own attempt leaves the queue duration unknown and the timing
 incomplete. The row keeps its position among the first five successes.
-Setup runs from runner start
-to the first gate arm. The report shows each arm in seconds and separates gaps
-and teardown as `other_s`. Runtime covers start through completion, excluding
-queue time. Minimum headroom is the workflow ceiling minus the slowest complete
-runtime and may be negative. For a timeout, inspect the last step and the
+Setup runs from runner start to the first gate arm. The report shows each
+arm in seconds and separates gaps and teardown as `other_s`. Runtime excludes
+queue time. Minimum headroom is the workflow ceiling minus the slowest
+complete runtime and may be negative. For a timeout, inspect the last step and the
 longest measured arm before proposing a change. Preserve coverage, negative
 controls, the artifact chain and the upstream pin. Interrupted attempts never
 establish successful completion. A measured sample alone cannot certify a

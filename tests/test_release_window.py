@@ -268,6 +268,64 @@ def test_retry_keeps_failed_and_rejects_job_reuse(tmp_path):
     assert rows[1]["state"] == "missing_evidence" and rows[1]["queue_s"] == 11
 
 
+def retry_fixture(root):
+    """Make the fifth success a later job of run 1 with the same workflow and checkout."""
+    job, retry, details = fixture(root, 5)
+    inventory = json.loads((root / "runs.json").read_text())
+    runs = inventory["workflow_runs"][1:]
+    runs[-1]["run_attempt"] = 2
+    save(root / "runs.json", dict(total_count=len(runs), workflow_runs=runs))
+    folder = root / "1-2"
+    (root / "5-1").rename(folder)
+    save(folder / "attempt.json", {**runs[-1], "created_at": retry["created_at"]})
+    job.update(run_id=1, run_attempt=2, html_url=f"{BASE}1/job/15")
+    save(folder / "jobs.json", dict(total_count=1, jobs=[job]))
+    save(folder / "environment.json", {**details, "evidence": job["html_url"] + "#step:4:5"})
+    return folder, job
+
+
+def test_retry_has_its_own_creation_time_and_queue(tmp_path):
+    folder, job = retry_fixture(tmp_path)
+    result = assess(tmp_path)
+    assert result["measured"] and result["first_five"] == [11, 12, 13, 14, 15]
+    retry = result["attempts"][-1]
+    assert (retry["run_id"], retry["attempt"], retry["queue_s"]) == (1, 2, 11)
+
+    # Even when the job is later than the original run, it cannot precede its own attempt.
+    attempt = json.loads((folder / "attempt.json").read_text())
+    save(folder / "attempt.json", {**attempt, "created_at": job["started_at"]})
+    result = assess(tmp_path)
+    assert not result["measured"] and result["first_five"][-1] == 15
+    assert result["attempts"][-1]["queue_s"] is None
+    assert result["attempts"][-1]["state"] == "missing_evidence"
+
+
+@pytest.mark.parametrize("number,created", [(1, "2026-12-16T01:00:00Z"), (2, None), (2, "2026-12-16T00:00:00Z")])
+def test_attempt_creation_must_match_or_follow_the_run(tmp_path, number, created):
+    retry_fixture(tmp_path)
+    path = tmp_path / f"1-{number}" / "attempt.json"
+    save(path, {**json.loads(path.read_text()), "created_at": created})
+    with pytest.raises(ValueError, match="created_at|creation time"):
+        assess(tmp_path)
+
+
+def test_retry_cannot_predate_the_previous_retry_even_without_a_job(tmp_path):
+    folder, _ = retry_fixture(tmp_path)
+    retry = json.loads((folder / "attempt.json").read_text())
+    inventory = json.loads((tmp_path / "runs.json").read_text())
+    inventory["workflow_runs"][-1].update(run_attempt=3, conclusion="cancelled")
+    save(tmp_path / "runs.json", inventory)
+    third = tmp_path / "1-3"
+    third.mkdir()
+    save(
+        third / "attempt.json",
+        {**retry, "run_attempt": 3, "conclusion": "cancelled", "created_at": "2026-12-16T03:00:00Z"},
+    )
+    save(third / "jobs.json", dict(total_count=0, jobs=[]))
+    with pytest.raises(ValueError, match="creation time"):
+        assess(tmp_path)
+
+
 def test_no_success_substitution_missing_job_or_timestamp(tmp_path):
     job, _, _ = fixture(tmp_path, 6)
     save(tmp_path / "1-1/jobs.json", dict(total_count=0, jobs=[]))
