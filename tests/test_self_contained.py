@@ -16,6 +16,7 @@ import ast
 import builtins
 import importlib
 import pkgutil
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,14 @@ def test_no_infrastructure_or_cross_project_imports() -> None:
                 continue
             violations.extend(_forbidden_imports(py_file))
     assert not violations, "monorepo imports break standalone publishability:\n" + "\n".join(violations)
+
+
+def test_package_includes_standalone_source_modules() -> None:
+    """An editable src path can mask missing wheel modules such as artifact_contracts."""
+    project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = set(project["tool"]["setuptools"].get("py-modules", ()))
+    standalone = {m.name for m in pkgutil.iter_modules([str(SRC)]) if not m.ispkg}
+    assert standalone == declared
 
 
 def test_every_src_module_imports_with_infrastructure_blocked() -> None:
