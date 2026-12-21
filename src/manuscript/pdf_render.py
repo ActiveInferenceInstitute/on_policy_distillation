@@ -108,7 +108,11 @@ def _combine_manuscript_markdown(project_root: Path) -> tuple[Path, Path]:
     compose_all_sections(root, manuscript_dir=manuscript_dir)
     variables = generate_variables(root, require_analysis_outputs=False)
     resolved_dir = write_resolved_manuscript(root, variables)
+    return _combine_sections(resolved_dir, manuscript_dir, out_pdf_dir), out_pdf_dir
 
+
+def _combine_sections(resolved_dir: Path, manuscript_dir: Path, out_pdf_dir: Path) -> Path:
+    """Join the resolved sections with the coverage pages last."""
     sections = sorted(p for p in resolved_dir.glob("[0-9][0-9]_*.md"))
     if not sections:
         sections = sorted(p for p in manuscript_dir.glob("[0-9][0-9]_*.md"))
@@ -117,7 +121,7 @@ def _combine_manuscript_markdown(project_root: Path) -> tuple[Path, Path]:
     combined_text = "\n\n".join(p.read_text(encoding="utf-8") for p in sections)
     combined_md = out_pdf_dir / "_combined_manuscript.md"
     combined_md.write_text(combined_text, encoding="utf-8")
-    return combined_md, out_pdf_dir
+    return combined_md
 
 
 def render_combined_tex(project_root: Path) -> Path:
@@ -160,16 +164,28 @@ def render_combined_tex(project_root: Path) -> Path:
     return tex_out
 
 
+_PDF_TOOLS = ("pandoc", "xelatex")
+
+
 def render_pdf(project_root: Path) -> int:
     """Compose, hydrate, and render the canonical manuscript PDF."""
     root = project_root.resolve()
-    for tool in ("pandoc", "xelatex"):
+    for tool in _PDF_TOOLS:
         if shutil.which(tool) is None:
             print(f"error: `{tool}` not found on PATH (required for standalone render)", file=sys.stderr)
             return 2
 
+    combined_md, _ = _combine_manuscript_markdown(root)
+    cmd, pdf_out, tools = _prepare_pdf_command(root, combined_md, shutil.which("pandoc-crossref"))
+    return _run_pdf_command(root, cmd, pdf_out, tools)
+
+
+def _prepare_pdf_command(
+    root: Path, combined_md: Path, crossref: str | None
+) -> tuple[list[str], Path, tuple[str, ...]]:
+    """Prepare the Pandoc inputs, output path and exact tools to record on success."""
     manuscript_dir = root / "docs" / "manuscript"
-    combined_md, out_pdf_dir = _combine_manuscript_markdown(root)
+    out_pdf_dir = combined_md.parent
     combined_text = combined_md.read_text(encoding="utf-8")
     # Keep the historical standalone path as a mirror so older diagnostics do
     # not accidentally compare against a stale combined manuscript.
@@ -209,9 +225,10 @@ def render_pdf(project_root: Path) -> int:
         "citecolor=red",
         f"--resource-path={manuscript_dir}",
     ]
-    crossref = shutil.which("pandoc-crossref")
+    tools = _PDF_TOOLS
     if crossref:
         cmd += ["--filter", crossref]
+        tools += (crossref,)
     bib = manuscript_dir / "references.bib"
     if bib.is_file():
         cmd += [
@@ -224,6 +241,11 @@ def render_pdf(project_root: Path) -> int:
             "reference-section-title=References",
         ]
 
+    return cmd, pdf_out, tools
+
+
+def _run_pdf_command(root: Path, cmd: list[str], pdf_out: Path, tools: tuple[str, ...]) -> int:
+    """Run the conversion and record its output and tool versions only after success."""
     print("rendering (canonical):", " ".join(cmd))
     result = subprocess.run(cmd, cwd=root)
     if result.returncode != 0:
@@ -233,7 +255,7 @@ def render_pdf(project_root: Path) -> int:
     print(f"canonical PDF: {pdf_out} ({size_bytes} bytes)")
     receipt_path = root / "docs" / "reproducibility" / "render-receipt.json"
     versions = {}
-    for tool in ("pandoc", "xelatex", *([crossref] if crossref else [])):
+    for tool in tools:
         version = subprocess.run([tool, "--version"], cwd=root, check=True, capture_output=True, text=True)
         versions[Path(tool).name] = version.stdout.strip()
     commit = subprocess.run(
