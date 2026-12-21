@@ -64,11 +64,11 @@ def _elapsed(start, end):
     return (end - start).total_seconds() if start and end and start <= end else None
 
 
-def _timings(job, order, run_created):
-    """Use the job's creation time because a retry shares the original run creation."""
+def _timings(job, order, attempt_created):
+    """Measure queue time from job creation, bounded by the matching attempt."""
     start, end = _stamp(job.get("started_at")), _stamp(job.get("completed_at"))
     created = _stamp(job.get("created_at"))
-    queue = _elapsed(created, start) if _elapsed(run_created, created) is not None else None
+    queue = _elapsed(created, start) if _elapsed(attempt_created, created) is not None else None
     total = _elapsed(start, end)
     previous = start
     names = []
@@ -182,15 +182,30 @@ def _environment(folder, row, setup, digest, attempt, job):
     return None
 
 
-def _attempt(folder, run, number, spec, order, setup, digest):
-    attempt = _read(folder / "attempt.json")
-    _identity(
-        attempt,
-        run_attempt=number,
-        **{k: run[k] for k in ("id", "event", "head_sha", "path", "name", "workflow_id", "html_url", "created_at")},
-    )
-    if number == run["run_attempt"]:
-        _identity(attempt, status=run["status"], conclusion=run["conclusion"])
+def _attempt_records(root, run):
+    """Keep the inventory's original run date while checking each rerun's own clock."""
+    previous = None
+    for number in range(1, _positive(run["run_attempt"]) + 1):
+        folder = root / f"{run['id']}-{number}"
+        attempt = _read(folder / "attempt.json")
+        _identity(
+            attempt,
+            run_attempt=number,
+            **{k: run[k] for k in ("id", "event", "head_sha", "path", "name", "workflow_id", "html_url")},
+        )
+        created = _stamp(attempt["created_at"])
+        if number == 1:
+            _identity(attempt, created_at=run["created_at"])
+        elif _elapsed(previous, created) is None:
+            raise ValueError("missing or out-of-order retry creation time")
+        previous = created
+        if number == run["run_attempt"]:
+            _identity(attempt, status=run["status"], conclusion=run["conclusion"])
+        yield folder, attempt
+
+
+def _attempt(folder, run, attempt, spec, order, setup, digest):
+    number = attempt["run_attempt"]
     jobs = _read(folder / "jobs.json")
     _identity(jobs, total_count=len(jobs["jobs"]))
     row = {
@@ -222,7 +237,7 @@ def _attempt(folder, run, number, spec, order, setup, digest):
         return row
     _positive(job["runner_id"])
     _identity(job, labels=[spec["runs-on"]])
-    row.update(_timings(job, order, _stamp(run["created_at"])))
+    row.update(_timings(job, order, _stamp(attempt["created_at"])))
     row["environment"] = _environment(folder, row, setup, digest, attempt, job)
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
@@ -263,8 +278,8 @@ def report(root: Path, workflow: Path, order: tuple[str, ...]) -> dict:
         if window_start and created.astimezone(UTC).date() < window_start:
             raise ValueError("workflow run before the declared window")
         seen.add(rid)
-        for number in range(1, _positive(run["run_attempt"]) + 1):
-            rows.append(_attempt(root / f"{rid}-{number}", run, number, spec, order, setup, digest))
+        for folder, attempt in _attempt_records(root, run):
+            rows.append(_attempt(folder, run, attempt, spec, order, setup, digest))
     ids = [r["job_id"] for r in rows if "job_id" in r]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate job")
