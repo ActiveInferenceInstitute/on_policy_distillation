@@ -80,7 +80,7 @@ The appendix provenance fragment points to `output/data/artifact_provenance.json
 
 <!-- sheaf-track:replay_matrix -->
 
-`replay_matrix.json` provides the appendix proof for deterministic replay: {{replay_matrix_row_count}} producer replay/fingerprint rows with matched status `{{replay_matrix_all_matched}}`.
+`replay_matrix.json` lists {{replay_matrix_row_count}} producer rows with an overall match flag of `{{replay_matrix_all_matched}}`. The stored hashes reflect file contents at the time of assembly.
 
 <!-- sheaf-track:counterexample -->
 
