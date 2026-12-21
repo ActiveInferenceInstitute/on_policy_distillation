@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1164
+Total documented definitions: 1165
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -451,9 +451,10 @@ Total documented definitions: 1164
 | 105 | `function` | `check_section_hashes` | docstring | Bind the saved edition to the exact source and hydrated paths in its native report. |
 | 126 | `function` | `check_staged_figures` | docstring | Check the hydrated edition and authenticate its linked bytes with the native figure records. |
 | 164 | `function` | `check_combined_figures` | docstring | Require the hydrated chapters and their images in the order consumed by Pandoc. |
-| 191 | `function` | `tracked_files` | docstring | Read exact path spellings from Git, walking only standalone copies without an index. |
-| 213 | `function` | `iter_link_targets` | docstring | Collect inline links, images and reference definitions outside fenced examples. |
-| 225 | `function` | `broken_links` | docstring | Require public relative destinations to exist in both the source tree and checkout. |
+| 195 | `function` | `tracked_files` | docstring | Read exact path spellings from Git, walking only standalone copies without an index. |
+| 220 | `function` | `iter_link_targets` | docstring | Collect inline links, images and reference definitions outside fenced examples. |
+| 232 | `function` | `_in_tree` | docstring | Require the exact link spelling and its resolved target in the published tree. |
+| 238 | `function` | `broken_links` | docstring | Require public relative destinations to exist in both the source tree and checkout. |
 
 ## `src/gates/lean.py`
 

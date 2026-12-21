@@ -54,6 +54,10 @@ def test_declared_typography_reaches_emitted_tex() -> None:
     for command in (r"\includegraphics", r"\emph{See "):
         with pytest.raises(ValueError, match="emitted TeX"):
             check_combined_figures(PROJECT_ROOT, tex.replace(command, "%" + command, 1))
+    end = r"\end{document}"
+    before, start, last = tex.replace(end, "", 1).rpartition(r"\begin{figure}")
+    with pytest.raises(ValueError, match="emitted TeX"):
+        check_combined_figures(PROJECT_ROOT, before + end + start + last)
     for links in expected_figures(PROJECT_ROOT).values():
         for href, label in links:
             if href is None:

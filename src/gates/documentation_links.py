@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 # In a standalone copy without a Git index, exclude build products explicitly.
-_IGNORED = {".git", ".lake", ".pytest_cache", ".ruff_cache", ".venv", "__pycache__", "htmlcov", "output"}
+_IGNORED = {".git", ".lake", ".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "htmlcov", "output"}
 # Look ahead so the destination inside a linked badge is visited too.
 _INLINE = re.compile(r'(?=\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\))')
 _DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)")
@@ -174,7 +174,11 @@ def check_combined_figures(root: Path, tex: str) -> None:
         raise ValueError(f"{combined.name} differs from the hydrated chapters")
     if _figure_links(text) != expected:
         raise ValueError(f"figure links differ in {combined.name}")
-    live = re.sub(r"(?<!\\)%.*", "", tex)
+    standalone = re.sub(r"(?<!\\)%.*", "", tex)
+    boundaries = list(re.finditer(r"\\(begin|end)\{document\}", standalone))
+    if [marker[1] for marker in boundaries] != ["begin", "end"]:
+        raise ValueError("expected one standalone document in emitted TeX")
+    live = standalone[boundaries[0].end():boundaries[1].start()]
     commands = _TEX_FIGURE.findall(live)
     if [path or reuse.replace(r"\_", "_") for path, reuse in commands] != [href or label for href, label in expected]:
         raise ValueError("figure links differ in emitted TeX")
@@ -200,13 +204,16 @@ def tracked_files(project_root: Path) -> set[Path]:
     except (OSError, subprocess.CalledProcessError):
         if (project_root / ".git").exists():
             raise
-        return {
-            path.relative_to(project_root)
-            for path in project_root.rglob("*")
-            if path.is_file()
-            and not _IGNORED.intersection(path.relative_to(project_root).parts)
-            and not path.is_relative_to(project_root / "lean/build")
-        }
+        files: set[Path] = set()
+        for directory, children, names in os.walk(project_root):
+            folder = Path(directory).relative_to(project_root)
+            children[:] = [
+                name for name in children
+                if name not in _IGNORED and not name.startswith((".venv", ".coverage")) and not name.endswith(".egg-info")
+                and not (folder == Path("lean") and name in {"build", "lake-packages"})
+            ]
+            files.update(folder / name for name in names if name != ".DS_Store" and not name.startswith(".coverage"))
+        return files
     return {Path(os.fsdecode(name)) for name in result.stdout.split(b"\0") if name}
 
 
@@ -222,6 +229,12 @@ def iter_link_targets(text: str) -> list[tuple[int, str]]:
     return targets
 
 
+def _in_tree(root: Path, name: Path, entries: set[Path]) -> bool:
+    """Require the exact link spelling and its resolved target in the published tree."""
+    destination = (root / name).resolve()
+    return name in entries and destination.is_relative_to(root) and destination.relative_to(root) in entries
+
+
 def broken_links(
     project_root: Path,
     files: list[Path],
@@ -232,6 +245,7 @@ def broken_links(
     """Require public relative destinations to exist in both the source tree and checkout."""
     if tracked is None:
         tracked = tracked_files(project_root)
+    root = project_root.resolve()
     directories = {parent for path in tracked for parent in path.parents}
     broken: list[str] = []
     manuscript = project_root / "docs/manuscript"
@@ -241,15 +255,15 @@ def broken_links(
             broken.append(f"missing manuscript source: {name}")
     for source in files:
         relative = source.relative_to(project_root)
-        if not source.is_file():
+        if not source.is_file() or not _in_tree(root, relative, tracked):
             broken.append(f"missing source: {relative}")
             continue
         text = source.read_text(encoding="utf-8")
         if source.parent == manuscript and source.name in chapters:
             if _figure_links(text) != chapters[source.name]:
                 broken.append(f"{relative}: figure links differ from section bindings")
-            # Only registered images in their numbered section may refer to staged output.
-            text = _FIGURE.sub("", text)
+            # Repeated references can also contain ordinary public links.
+            text = _FIGURE.sub(lambda match: "" if match[1] else match[0], text)
         for number, raw in iter_link_targets(text):
             target = raw.strip("<>")
             if target.startswith(("/", "~")) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
@@ -257,10 +271,11 @@ def broken_links(
             path = unquote(target.split("#", 1)[0].split("?", 1)[0])
             if not path:
                 continue
-            # WHY: resolving symlinks first can turn an untracked spelling into a tracked one.
             name = Path(os.path.normpath(relative.parent / path))
             dest = project_root / name
-            valid = (name in tracked and dest.is_file()) or (name in directories and dest.is_dir())
-            if not valid or not dest.resolve().is_relative_to(project_root.resolve()):
+            valid = (dest.is_file() and _in_tree(root, name, tracked)) or (
+                dest.is_dir() and _in_tree(root, name, directories)
+            )
+            if not valid:
                 broken.append(f"{relative}:{number} -> {target}")
     return broken

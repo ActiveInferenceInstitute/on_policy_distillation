@@ -100,6 +100,28 @@ def test_linked_badge_checks_both_destinations(tmp_path: Path) -> None:
     assert broken_links(tmp_path, [page]) == ["README.md:1 -> badge.svg"]
 
 
+def test_tracked_alias_needs_a_published_target(tmp_path: Path) -> None:
+    from gates.documentation_links import broken_links
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    page = tmp_path / "README.md"
+    page.write_text("[Guide](guide.txt)\n", encoding="utf-8")
+    target = tmp_path / "manual.txt"
+    target.write_text("Guide\n", encoding="utf-8")
+    alias = tmp_path / "guide.txt"
+    alias.symlink_to(target.name)
+    subprocess.run(["git", "add", "--", "README.md", "guide.txt", "manual.txt"], cwd=tmp_path, check=True)
+    assert broken_links(tmp_path, [page]) == []
+
+    generated = tmp_path / "output/report.txt"
+    generated.parent.mkdir()
+    generated.write_text("Generated report\n", encoding="utf-8")
+    alias.unlink()
+    alias.symlink_to(generated.relative_to(tmp_path))
+    subprocess.run(["git", "add", "--", "guide.txt"], cwd=tmp_path, check=True)
+    assert broken_links(tmp_path, [page]) == ["README.md:1 -> guide.txt"]
+
+
 @pytest.mark.parametrize("git_backed", [True, False])
 def test_public_links_reject_build_only_paths_even_in_a_built_copy(tmp_path: Path, git_backed: bool) -> None:
     from scripts.check_docs_links import broken_links
@@ -125,6 +147,19 @@ def test_public_links_reject_build_only_paths_even_in_a_built_copy(tmp_path: Pat
     image.parent.mkdir(parents=True)
     image.touch()
     assert broken_links(tmp_path, [source]) == expected
+
+
+def test_standalone_copy_excludes_local_environment_files(tmp_path: Path) -> None:
+    from gates.documentation_links import broken_links
+
+    local = ["src/example.egg-info/PKG-INFO", ".venv-dev/pyvenv.cfg", "lean/lake-packages/demo/README.md"]
+    for name in local:
+        target = tmp_path / name
+        target.parent.mkdir(parents=True)
+        target.touch()
+    page = tmp_path / "README.md"
+    page.write_text("".join(f"[Local]({name})\n" for name in local), encoding="utf-8")
+    assert broken_links(tmp_path, [page]) == [f"README.md:{i} -> {name}" for i, name in enumerate(local, 1)]
 
 
 def test_staged_figure_requires_the_authored_link_and_its_target(project_root: Path, tmp_path: Path) -> None:
@@ -184,6 +219,15 @@ def test_required_figure_reuse_cannot_be_replaced_by_prose(project_root: Path, t
     chapters = {name: expected_figures(project_root)[name]}
     assert broken_links(tmp_path, [page], chapters=chapters) == []
     reuse = next(line for line in original.splitlines() if line.startswith("*See [@fig:"))
+    linked = reuse.replace("] (", "] ([audit](audit.md) ", 1)
+    page.write_text(original.replace(reuse, linked), encoding="utf-8")
+    audit = page.with_name("audit.md")
+    audit.write_text("# Audit\n", encoding="utf-8")
+    assert broken_links(tmp_path, [page], chapters=chapters) == []
+    audit.unlink()
+    number = original.splitlines().index(reuse) + 1
+    assert broken_links(tmp_path, [page], chapters=chapters) == [f"docs/manuscript/{name}:{number} -> audit.md"]
+
     page.write_text(original.replace(reuse, "See [@fig:si_tmaze_model_matrices]."), encoding="utf-8")
     assert broken_links(tmp_path, [page], chapters=chapters) == [
         f"docs/manuscript/{name}: figure links differ from section bindings"
