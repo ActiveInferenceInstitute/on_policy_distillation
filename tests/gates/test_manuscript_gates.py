@@ -20,12 +20,27 @@ pytestmark = [pytest.mark.timeout(300), pytest.mark.artifact_slow, pytest.mark.m
 
 @pytest.mark.timeout(300)
 @pytest.mark.artifact_slow
-def test_validate_manuscript_contract(project_root: Path) -> None:
+def test_validate_manuscript_contract(project_root: Path, tmp_path: Path) -> None:
+    from gates.documentation_links import check_staged_figures, check_staged_page, expected_figures
     from manuscript.hydrate import write_resolved_manuscript
     from manuscript.variables import generate_variables
 
     ensure_gate_artifacts(project_root)
     write_resolved_manuscript(project_root, generate_variables(project_root, require_analysis_outputs=False))
+    check_staged_figures(project_root)
+    # Exercise a real hydrated page in isolation. Never withdraw the shared image.
+    name = "02_intro_motivation.md"
+    links = expected_figures(project_root)[name]
+    page = tmp_path / "output/manuscript" / name
+    page.parent.mkdir(parents=True)
+    page.write_bytes((project_root / "output/manuscript" / name).read_bytes())
+    (tmp_path / "output/figures").mkdir()
+    for href, _ in links:
+        (page.parent / href).write_bytes((project_root / "output/manuscript" / href).read_bytes())
+    check_staged_page(page, links)
+    (page.parent / links[0][0]).unlink()
+    with pytest.raises(ValueError, match="invalid staged image"):
+        check_staged_page(page, links)
     checks = validate_manuscript(project_root)
     selected_keys = {
         "claim_ledger_valid",

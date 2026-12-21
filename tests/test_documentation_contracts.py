@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from visualizations.figure_registry import load_figure_registry
 
@@ -62,19 +65,90 @@ def test_meaningful_project_dirs_have_agents_and_readme(project_root: Path) -> N
     assert not missing, "missing local documentation contracts: " + ", ".join(missing)
 
 
-def test_generated_link_targets_skip_the_root_and_descendants(tmp_path: Path) -> None:
+def test_public_links_require_tracked_destinations(tmp_path: Path, project_root: Path) -> None:
+    from scripts.check_docs_links import broken_links
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    source = tmp_path / "docs/reference/links.md"
+    source.parent.mkdir(parents=True)
+    generator = tmp_path / "scripts/generate_figures.py"
+    generator.parent.mkdir()
+    generator.write_bytes((project_root / "scripts/generate_figures.py").read_bytes())
+    source.write_text("[Scripts](../../scripts/)\n[Build]: <../../scripts/generate_figures.py?raw#main>\n", encoding="utf-8")
+    subprocess.run(["git", "add", "--", "docs", "scripts"], cwd=tmp_path, check=True)
+    assert broken_links(tmp_path, [source]) == []
+
+    subprocess.run(["git", "rm", "--cached", "-q", "--", "scripts/generate_figures.py"], cwd=tmp_path, check=True)
+    assert generator.is_file()
+    assert broken_links(tmp_path, [source]) == [
+        "docs/reference/links.md:1 -> ../../scripts/",
+        "docs/reference/links.md:2 -> ../../scripts/generate_figures.py?raw#main",
+    ]
+
+
+@pytest.mark.parametrize("git_backed", [True, False])
+def test_public_links_reject_build_only_paths_even_in_a_built_copy(tmp_path: Path, git_backed: bool) -> None:
     from scripts.check_docs_links import broken_links
 
     source = tmp_path / "docs/reference/links.md"
     source.parent.mkdir(parents=True)
     source.write_text(
         "[Generated directory](../../output/)\n"
-        "[Generated file](../../output/report.json)\n"
+        "![Generated file](../../output/figures/opd_reader_map.png)\n"
         "[Checked directory](../../output-backup/)\n",
         encoding="utf-8",
     )
+    if git_backed:
+        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+        subprocess.run(["git", "add", "--", "docs"], cwd=tmp_path, check=True)
+    expected = [
+        "docs/reference/links.md:1 -> ../../output/",
+        "docs/reference/links.md:2 -> ../../output/figures/opd_reader_map.png",
+        "docs/reference/links.md:3 -> ../../output-backup/",
+    ]
+    assert broken_links(tmp_path, [source]) == expected
+    image = tmp_path / "output/figures/opd_reader_map.png"
+    image.parent.mkdir(parents=True)
+    image.touch()
+    assert broken_links(tmp_path, [source]) == expected
 
-    assert broken_links(tmp_path, [source]) == ["docs/reference/links.md:3 -> ../../output-backup/"]
+
+def test_staged_figure_requires_the_authored_link_and_its_target(project_root: Path, tmp_path: Path) -> None:
+    from PIL import Image
+
+    from gates.documentation_links import broken_links, check_staged_page, expected_figures
+    from manuscript.hydrate import write_resolved_manuscript
+    from visualizations.figure_registry import render_section_figures
+
+    name = "02_intro_motivation.md"
+    source = tmp_path / "docs/manuscript" / name
+    source.parent.mkdir(parents=True)
+    source.write_text(render_section_figures(project_root, "intro_motivation"), encoding="utf-8")
+    page = write_resolved_manuscript(tmp_path, {}) / name
+    expected = expected_figures(project_root)[name]
+    chapters = {name: expected}
+    assert broken_links(tmp_path, [source], chapters=chapters) == []
+    source.write_text("Missing figure.\n", encoding="utf-8")
+    assert broken_links(tmp_path, [source], chapters=chapters) == [
+        f"docs/manuscript/{name}: figure links differ from section bindings"
+    ]
+    target = tmp_path / "output/figures/opd_reader_map.png"
+    target.parent.mkdir()
+    Image.new("RGB", (2, 2)).save(target)
+    check_staged_page(page, expected)
+
+    saved = target.read_bytes()
+    target.unlink()
+    with pytest.raises(ValueError, match="opd_reader_map.png"):
+        check_staged_page(page, expected)
+    target.write_bytes(saved)
+    check_staged_page(page, expected)
+    page.write_text("Missing image.\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=name):
+        check_staged_page(page, expected)
+    page.unlink()
+    with pytest.raises(ValueError, match=name):
+        check_staged_page(page, expected)
 
 
 def test_flat_documentation_index_is_complete(project_root: Path) -> None:

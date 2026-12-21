@@ -299,26 +299,12 @@ Severity guide: **Minor** = typo / broken link / wrong path / formatting;
   it must first run the `chain` arm (`python scripts/gate.py chain`);
   `OPD-CLEAN-CHECKOUT-1` itself is closed above.
 
-## Docs arm on a clean checkout (found 2026-11-12, open)
+## Docs arm on a clean checkout (found 2026-11-12)
 
-`python scripts/gate.py docs` fails on a tree without `output/`: nine tracked
-documents link to the generated root — `docs/architecture/AGENTS.md:5`,
-`docs/architecture/README.md:21`, `docs/development/AGENTS.md:12`,
-`docs/development/README.md:39`, `docs/models/AGENTS.md:6`,
-`docs/reference/AGENTS.md:13`, `docs/reproducibility/AGENTS.md:13`,
-`docs/reproducibility/README.md:36`, `docs/reproducibility/artifacts.md:3` —
-and `output/` is gitignored, so it does not exist until the `chain` arm runs.
-
-- **Cause:** `scripts/check_docs_links.py` skips targets under
-  `GENERATED_PREFIXES`, which lists `"output/"`, but the resolved relative path
-  of the directory link itself is `"output"` with no trailing slash, so
-  `is_checkable` returns `True` for it and `broken_links` reports it missing.
-  CI runs `docs` before `chain` in the same job (`.github/workflows/ci.yml`),
-  so a clean runner fails the docs arm before anything generates `output/`.
-- **Fix:** compare the first path part against the generated roots (or test
-  `relative.as_posix() + "/"`), and add a negative-control test that a link to
-  the generated root is skipped on a tree without `output/`. Owner:
-  maintainers; not blocked, kept out of this docs-only refresh.
+The guides now name `output/` as a filesystem path. The
+[documentation gate](docs/development/gate.md#documentation-and-manuscript-verification)
+checks public links before analysis and reserves staged image resolution for
+the manuscript. A local build cannot supply a missing public destination.
 
 ## Active roadmap
 
