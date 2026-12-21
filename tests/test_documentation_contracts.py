@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -63,6 +65,19 @@ def test_meaningful_project_dirs_have_agents_and_readme(project_root: Path) -> N
                 missing.append(f"{prefix}{filename}")
 
     assert not missing, "missing local documentation contracts: " + ", ".join(missing)
+
+
+def test_link_checker_import_preserves_source_path() -> None:
+    """A duplicate editable source path changes the distributions bound by negative controls."""
+    original = sys.path.copy()
+    try:
+        from scripts import check_docs_links
+
+        assert sys.path == original
+        importlib.reload(check_docs_links)
+        assert sys.path == original
+    finally:
+        sys.path[:] = original
 
 
 def test_public_links_require_tracked_destinations(tmp_path: Path, project_root: Path) -> None:
