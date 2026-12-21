@@ -1666,7 +1666,7 @@ Total documented definitions: 1165
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 22 | `function` | `main` | docstring | Run the source check by default, with an explicit read-only check for a built edition. |
+| 24 | `function` | `main` | docstring | Run the source check by default, with an explicit read-only check for a built edition. |
 
 ## `scripts/compose_manuscript.py`
 
