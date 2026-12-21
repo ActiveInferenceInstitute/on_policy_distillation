@@ -212,12 +212,26 @@ floor remains unchanged; no full/release lane was retried.
 
 ## Documentation and manuscript verification
 
-The repository had documentation-contract tests but no mkdocs or
-markdown-link-check configuration. `scripts/check_docs_links.py` checks relative
-paths in tracked Markdown (or a non-Git copy's tree), including images and
-reference definitions. It ignores fenced examples, URL schemes, fragments,
-absolute paths, and generated/tool-owned trees. Anchor existence and remote URL
-availability are outside its scope.
+The `docs` arm runs before analysis. The [link checker](../../scripts/check_docs_links.py)
+checks relative links, images and reference definitions against Git's index and
+the files on disk. A directory needs a tracked descendant. A standalone copy
+without Git uses its source files and excludes generated trees. Fenced examples,
+absolute paths, remote URLs and anchor existence are outside this check.
+In public guides, link to the [generator](../../scripts/generate_figures.py)
+and write generated paths such as `output/figures/` as code.
+
+Numbered chapters keep their authored image destinations. The source check
+matches each path, label and repeated reference to the
+[section bindings](../../figures.yaml) and
+[manuscript manifest](../manuscript/sheaf/manifest.yaml). The `full` arm
+checks the source and hydrated page hashes in the manuscript staleness
+report, resolves the image paths against the staged files, verifies image
+hashes and checks the combined Markdown and Pandoc TeX.
+After that run, repeat the checks on the saved edition without regenerating it.
+
+```bash
+uv run --locked --extra dev python scripts/check_docs_links.py --staged
+```
 
 The existing rendering shape already matches the reference conventions: pandoc
 Markdown under `docs/manuscript/`, variables produced into
