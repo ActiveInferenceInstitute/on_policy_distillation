@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -12,14 +13,24 @@ from urllib.parse import unquote
 
 # In a standalone copy without a Git index, exclude build products explicitly.
 _IGNORED = {".git", ".lake", ".pytest_cache", ".ruff_cache", ".venv", "__pycache__", "htmlcov", "output"}
-_INLINE = re.compile(r'!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)')
+# Look ahead so the destination inside a linked badge is visited too.
+_INLINE = re.compile(r'(?=\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\))')
 _DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)")
 _FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 # WHY: a hydrated caption can contain square brackets (matrix dimensions).
 # The closing ]( and the adjacent Pandoc identifier delimit the binding.
-_FIGURE = re.compile(r"^!\[(?:(?!\]\().)*\]\(([^)\s]+)\)\{#(fig:[\w-]+)(?=\s|\})", re.MULTILINE)
-_TEX_IMAGE = re.compile(r"\\includegraphics(?:\[(?:(?!\\includegraphics).)*?\])?\{([^{}]+)\}", re.DOTALL)
-FigureLinks = list[tuple[str, str]]
+_FIGURE = re.compile(
+    r"^!\[(?:(?!\]\().)*\]\(([^)\s]+)\)\{#(fig:[\w-]+)(?=\s|\})"
+    r"|^\*See \[@(fig:[\w-]+)\] \(.+\)\*$",
+    re.MULTILINE,
+)
+_TEX_FIGURE = re.compile(
+    r"\\includegraphics(?:\[(?:(?!\\includegraphics).)*?\])?\{([^{}]+)\}"
+    r"|\\emph\{See\s+(?:\{\[\}|\[)@(fig:[\w\\-]+)",
+    re.DOTALL,
+)
+# A reused figure has a label but no second image destination.
+FigureLinks = list[tuple[str | None, str]]
 
 
 def _prose_lines(text: str) -> Iterator[tuple[int, str]]:
@@ -39,7 +50,8 @@ def _prose_lines(text: str) -> Iterator[tuple[int, str]]:
 def _figure_links(text: str) -> FigureLinks:
     """Read labeled image destinations outside code examples and manuscript comments."""
     prose = "\n".join(line for _, line in _prose_lines(text))
-    return _FIGURE.findall(re.sub(r"<!--.*?-->", "", prose, flags=re.DOTALL))
+    matches = _FIGURE.findall(re.sub(r"<!--.*?-->", "", prose, flags=re.DOTALL))
+    return [(href or None, label or reuse) for href, label, reuse in matches]
 
 
 def expected_figures(root: Path) -> dict[str, FigureLinks]:
@@ -57,12 +69,12 @@ def expected_figures(root: Path) -> dict[str, FigureLinks]:
     expected: dict[str, FigureLinks] = {name: [] for name in ("00_abstract.md", "17_conclusion.md", "99_references.md")}
     for section, name in pages.items():
         expected[name] = [
-            (f"../../output/figures/{registry[ref.figure_id].filename}", f"fig:{ref.figure_id}")
+            (f"../../output/figures/{registry[ref.figure_id].filename}" if ref.labeled else None, f"fig:{ref.figure_id}")
             for ref in refs.get(section, ())
-            if ref.labeled
         ]
-    if not any(expected.values()):
-        raise ValueError("no manuscript figure links declared")
+    labels = {label for links in expected.values() for href, label in links if href}
+    if not labels or any(label not in labels for links in expected.values() for _, label in links):
+        raise ValueError("missing manuscript figure declaration")
     return expected
 
 
@@ -80,6 +92,8 @@ def check_staged_page(page: Path, expected: FigureLinks) -> None:
         raise ValueError(f"{page.name}: expected {expected}, found {actual}")
     figures = page.parent.parent.resolve() / "figures"
     for href, _ in actual:
+        if href is None:
+            continue
         target = page.parent / href
         if target.resolve().parent != figures or target.is_symlink() or not target.is_file():
             raise ValueError(f"{page.name}: invalid staged image {href}")
@@ -88,11 +102,40 @@ def check_staged_page(page: Path, expected: FigureLinks) -> None:
                 raise ValueError(f"{page.name}: invalid PNG signature for {href}")
 
 
+def check_section_hashes(root: Path, chapters: dict[str, FigureLinks], report: dict) -> None:
+    """Bind the saved edition to the exact source and hydrated paths in its native report."""
+    rows = {row["section"]: row for row in report["sections"]}
+    if report.get("all_fresh") is not True or not (len(rows) == len(report["sections"]) == report["section_count"]):
+        raise ValueError("stale or incomplete manuscript staleness report")
+    if set(rows) != {f"docs/manuscript/{name}" for name in chapters}:
+        raise ValueError("manuscript staleness report has different sections")
+    for name in chapters:
+        source = f"docs/manuscript/{name}"
+        resolved = f"output/manuscript/{name}"
+        row = rows[source]
+        digest = hashlib.sha256((root / resolved).read_bytes()).hexdigest()
+        if not (
+            row["resolved_path"] == resolved
+            and row["source_sha256"] == hashlib.sha256((root / source).read_bytes()).hexdigest()
+            and row["expected_sha256"] == row["resolved_sha256"] == digest
+            and row["canonical_hydration_matches"] is True
+        ):
+            raise ValueError(f"stale manuscript section: {name}")
+
+
 def check_staged_figures(root: Path) -> None:
     """Check the hydrated edition and authenticate its linked bytes with the native figure records."""
     from roadmap_tracks.integration_audit_artifacts import figure_hash_row_current
 
     output = root.resolve() / "output"
+    for path in (
+        output, output / "manuscript", output / "figures", output / "reports", output / "pdf",
+        output / "reports/manuscript_staleness_report.json", output / "reports/figure_hash_manifest.json",
+        output / "figures/figure_registry.json", output / "pdf/_combined_manuscript.md",
+        output / "pdf/_combined_manuscript.tex",
+    ):
+        if path.is_symlink():
+            raise ValueError(f"aliased manuscript stage: {path}")
     expected = expected_figures(root)
     for name, links in expected.items():
         source = root / "docs/manuscript" / name
@@ -100,6 +143,8 @@ def check_staged_figures(root: Path) -> None:
             raise ValueError(f"{name}: source links differ from section bindings")
         check_staged_page(output / "manuscript" / name, links)
 
+    report = json.loads((output / "reports/manuscript_staleness_report.json").read_bytes())
+    check_section_hashes(root, expected, report)
     registry = json.loads((output / "figures/figure_registry.json").read_bytes())
     manifest = json.loads((output / "reports/figure_hash_manifest.json").read_bytes())
     rows = {row["path"]: row for row in manifest["rows"]}
@@ -107,6 +152,8 @@ def check_staged_figures(root: Path) -> None:
         raise ValueError("duplicate figure hash records")
     for links in expected.values():
         for href, label in links:
+            if href is None:
+                continue
             name = Path(href).name
             row = rows.get(f"output/figures/{name}", {})
             spec = registry.get(label, {})
@@ -127,7 +174,8 @@ def check_combined_figures(root: Path, tex: str) -> None:
         raise ValueError(f"{combined.name} differs from the hydrated chapters")
     if _figure_links(text) != expected:
         raise ValueError(f"figure links differ in {combined.name}")
-    if _TEX_IMAGE.findall(tex) != [href for href, _ in expected]:
+    commands = _TEX_FIGURE.findall(re.sub(r"(?<!\\)%.*", "", tex))
+    if [path or reuse.replace(r"\_", "_") for path, reuse in commands] != [href or label for href, label in expected]:
         raise ValueError("figure links differ in emitted TeX")
 
 
