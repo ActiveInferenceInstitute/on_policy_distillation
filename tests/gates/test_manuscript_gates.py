@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -18,14 +20,46 @@ from gate_support import ensure_gate_artifacts
 pytestmark = [pytest.mark.timeout(300), pytest.mark.artifact_slow, pytest.mark.mutates_artifacts]
 
 
+def _check_image_withdrawals(project_root: Path, tmp_path: Path) -> None:
+    """Remove each linked PNG from an isolated copy of its real hydrated chapter."""
+    from gates.documentation_links import check_staged_page, expected_figures
+
+    original = project_root / "output/manuscript"
+    pages = tmp_path / "output/manuscript"
+    pages.mkdir(parents=True)
+    (tmp_path / "output/figures").mkdir()
+    for name, links in expected_figures(project_root).items():
+        targets = [href for href, _ in links if href]
+        if not targets:
+            continue
+        page = shutil.copyfile(original / name, pages / name)
+        for href in targets:
+            shutil.copyfile(original / href, pages / href)
+        check_staged_page(page, links)
+        for href in targets:
+            (pages / href).unlink()
+            with pytest.raises(ValueError, match="invalid staged image") as error:
+                check_staged_page(page, links)
+            assert href in str(error.value)
+            shutil.copyfile(original / href, pages / href)
+            check_staged_page(page, links)
+
+
 @pytest.mark.timeout(300)
 @pytest.mark.artifact_slow
-def test_validate_manuscript_contract(project_root: Path) -> None:
+def test_validate_manuscript_contract(project_root: Path, tmp_path: Path) -> None:
+    from gates.documentation_links import check_section_hashes, check_staged_figures, expected_figures
     from manuscript.hydrate import write_resolved_manuscript
     from manuscript.variables import generate_variables
 
     ensure_gate_artifacts(project_root)
     write_resolved_manuscript(project_root, generate_variables(project_root, require_analysis_outputs=False))
+    check_staged_figures(project_root)
+    _check_image_withdrawals(project_root, tmp_path)
+    report = json.loads((project_root / "output/reports/manuscript_staleness_report.json").read_bytes())
+    report["sections"][0]["expected_sha256"] = ""
+    with pytest.raises(ValueError, match="stale manuscript section"):
+        check_section_hashes(project_root, expected_figures(project_root), report)
     checks = validate_manuscript(project_root)
     selected_keys = {
         "claim_ledger_valid",
