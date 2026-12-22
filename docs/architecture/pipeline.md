@@ -65,11 +65,11 @@ the validation spine must precede the audits.
 | [`simulate_si_graph_world.py`](../../scripts/simulate_si_graph_world.py) | pymdp (extension) | deterministic `si_graph_world_summary.json`, `si_graph_world_trace.json` |
 | [`compute_statistics.py`](../../scripts/compute_statistics.py) | analytical + sim | combined `output/data/analysis_statistics.json` |
 | [`generate_firstprinciples.py`](../../scripts/generate_firstprinciples.py) | firstprinciples | correspondence map, divergence/exposure/energy demos, sequential-shift witness and sensitivity sweep, the two-agent pymdp classroom (default; `--no-classroom` to skip), classroom-derived statistics under `output/data/firstprinciples/` |
-| [`generate_validation_spine.py`](../../scripts/generate_validation_spine.py) | gates / spine | `artifact_provenance.json`, deterministic `replay_matrix.json` / `reproducibility_replay.json`, `counterexample_matrix.json` |
+| [`generate_validation_spine.py`](../../scripts/generate_validation_spine.py) | gates / spine | `artifact_provenance.json`, `reproducibility_replay.json`, `counterexample_matrix.json` |
 | [`generate_toy_sweep_tracks.py`](../../scripts/generate_toy_sweep_tracks.py) | roadmap | sensitivity, uncertainty, benchmark, measured policy grid, EFE terms, analytical-observable, graph-world topology trace/invariants, state-space catalog, causal-ablation artifacts |
 | [`generate_formal_interop_tracks.py`](../../scripts/generate_formal_interop_tracks.py) | formal | `model_checking_witnesses.json`, `gnn_roundtrip_report.json`, `gnn_lint_report.json`, ontology alias/profile indices, `interop_roundtrip_report.json`, `lean_theorem_inventory.json`, `proof_extraction_index.json` |
 | [`generate_integration_audit.py`](../../scripts/generate_integration_audit.py) | audit | producer/stale/token/figure/scope/claim/adversarial audits, `visualization_quality_audit.json`, `artifact_diffoscope.json`, `artifact_license_audit.json`, `release_notes_evidence.json` |
-| [`generate_sheaf_tracks.py`](../../scripts/generate_sheaf_tracks.py) | consolidation | the canonical semantic certificate, dependency graph, evidence-field index, release-bundle manifest, theorem-traceability matrix, gate index, diffoscope, proof-extraction index, state-space catalog, causal-ablation matrix, license audit, release-note evidence, track-improvement scope, blocked-scope manifest, section-status, render-log |
+| [`generate_sheaf_tracks.py`](../../scripts/generate_sheaf_tracks.py) | consolidation | `replay_matrix.json`, the canonical semantic certificate, dependency graph, evidence-field index, release-bundle manifest, theorem-traceability matrix, gate index, diffoscope, proof-extraction index, state-space catalog, causal-ablation matrix, license audit, release-note evidence, track-improvement scope, blocked-scope manifest, section-status, render-log |
 | [`generate_figures.py`](../../scripts/generate_figures.py) | figures | `output/figures/*` (through `figure_io.save_figure_png`), `output/figures/figure_registry.json`, the sheaf coverage heatmap and layers overview PNGs |
 | [`render_animation.py`](../../scripts/render_animation.py) | figures | trace-derived belief-trajectory GIF + `animation_frame_deltas.json` |
 | [`z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | hydration | `output/data/manuscript_variables.json` and hydrated `output/manuscript/*.md` — the **single hydration boundary** |
@@ -78,6 +78,15 @@ the validation spine must precede the audits.
 `generate_sheaf_tracks.py` is the canonical consolidation pass: it rewrites the
 large family of certificate, audit, and traceability artifacts in one place, so a
 single generator owns those IDs (the rendering contract enumerates them).
+
+**Reading the replay reports.** In `output/reports/replay_matrix.json`, check
+each producer’s `replay_method`. For `subprocess_replay`, `matched` reflects the
+checks recorded for covered outputs in `reproducibility_replay.json`. For
+`artifact_fingerprint`, it reflects whether the listed `hash_checked_artifacts`
+could be hashed. The matrix captures `output_hashes` when it is built. Later
+hydration can rewrite the variable audit and staleness report. To verify final
+bytes, hash the finished files separately and investigate any differences before
+claiming parity.
 
 ## The convergence tail
 

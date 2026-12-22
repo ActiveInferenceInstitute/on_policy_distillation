@@ -12,11 +12,11 @@ import from here.
   and cross-track concordance checks.
 - `simulation/` — pymdp sophisticated-inference T-maze model, deterministic runner, policy-comparison artifacts, and scoped JAX/pymdp runtime diagnostics.
 - `docs/manuscript/` — sheaf composition and run-derived manuscript variable hydration.
-- `validation_spine/` — canonical artifact producers (`CORE_ARTIFACT_PRODUCERS`), replay matrix, provenance, diffoscope, and attestation builders.
+- `validation_spine/` — canonical artifact producers (`CORE_ARTIFACT_PRODUCERS`), direct replay checks (`reproducibility_replay.json`), provenance, diffoscope, and attestation builders.
 - `artifact_contracts.py` — typed artifact-contract declarations shared by gates and the validation spine.
 - `ontology/` — shared ontology-term bindings used to keep tracks consistent.
 - `orchestration/` — pipeline manifest describing the analysis stages.
 - `gates/` — validation gates over generated outputs.
 - `visualizations/` — deterministic figure generation.
-- `roadmap_tracks/` — promoted toy sweep, formal interop, canonical sheaf-track, and integration-audit artifacts.
+- `roadmap_tracks/` — promoted toy sweep, formal interop, canonical sheaf-track (including `replay_matrix.json`), and integration-audit artifacts.
 - `analysis.py`, `invariants.py` — top-level analysis entry points and invariant checks.
