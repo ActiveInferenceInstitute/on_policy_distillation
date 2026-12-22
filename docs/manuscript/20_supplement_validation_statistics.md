@@ -14,7 +14,7 @@ Simulation invariants merge into the analytical report after the pymdp harness r
 
 <!-- sheaf-track:replay_matrix -->
 
-The replay matrix exposes deterministic rerun comparison as table data rather than prose. It contains {{replay_matrix_row_count}} producer rows, uses explicit replay-or-fingerprint methods, and every row must match its saved artifact hash (`{{replay_matrix_all_matched}}`).
+The replay matrix lists {{replay_matrix_row_count}} producer rows. Replay rows summarize checks for covered outputs. Fingerprint rows indicate whether the selected files could be hashed. The overall match flag is `{{replay_matrix_all_matched}}`.
 
 <!-- sheaf-track:sensitivity -->
 
