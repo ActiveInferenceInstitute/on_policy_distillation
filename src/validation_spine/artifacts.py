@@ -89,6 +89,11 @@ CONFIG_INPUTS: tuple[str, ...] = (
     "data/claim_ledger.yaml",
 )
 
+#: Sentinel values recorded when no source commit could be resolved. ``"unknown"`` is
+#: what ``_source_commit`` returns for a root that is not a git checkout, so no
+#: read-side check may treat it as a present commit.
+MISSING_SOURCE_COMMITS: tuple[Any, ...] = (None, "", "unknown")
+
 
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -224,7 +229,7 @@ def build_artifact_provenance(project_root: Path) -> dict[str, Any]:
         "all_seeded": all(isinstance(record.get("deterministic_seed"), int) for record in artifacts.values()),
         "all_config_digests": all(record.get("config_digest") == _config_digest(root) for record in artifacts.values()),
         "all_source_commits": all(
-            record.get("source_commit") not in (None, "", "unknown")
+            record.get("source_commit") not in MISSING_SOURCE_COMMITS
             for record in artifacts.values()
         ),
         "all_producers_configured": all(producer_coverage.values()),
@@ -392,7 +397,7 @@ def validate_artifact_provenance(project_root: Path) -> list[str]:
             issues.append(f"{rel}: deterministic seed mismatch")
         if saved_record.get("config_digest") != live_record.get("config_digest"):
             issues.append(f"{rel}: config digest mismatch")
-        if not saved_record.get("source_commit"):
+        if saved_record.get("source_commit") in MISSING_SOURCE_COMMITS:
             issues.append(f"{rel}: missing source commit")
 
     # AI-PROVENANCE-FIELDS-1: re-derive every per-field content hash from the
@@ -412,7 +417,7 @@ def validate_artifact_provenance(project_root: Path) -> list[str]:
                     continue
                 rel = str(fr.get("artifact") or "")
                 field = str(fr.get("field") or "")
-                if not fr.get("producer") or not fr.get("source_commit"):
+                if not fr.get("producer") or fr.get("source_commit") in MISSING_SOURCE_COMMITS:
                     issues.append(f"{rel}#{field}: field row missing producer or source commit")
                 fpath = root / rel
                 if not fpath.is_file():
