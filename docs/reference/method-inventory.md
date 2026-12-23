@@ -317,10 +317,10 @@ Total documented definitions: 1168
 | ---: | --- | --- | --- | --- |
 | 37 | `function` | `_normalize` | inventory fallback | Inventory fallback for function `_normalize` defined at `src/firstprinciples/reward_tilting.py:37`. |
 | 45 | `function` | `reward_tilted_target` | docstring | Return ``pi*(y) ∝ pi_ref(y) exp(R(y)/beta)`` (numerically stable). |
-| 59 | `function` | `expected_reward` | inventory fallback | Inventory fallback for function `expected_reward` defined at `src/firstprinciples/reward_tilting.py:59`. |
-| 65 | `function` | `kl_regularized_objective` | docstring | ``J(pi) = E_pi[R] - beta * D_KL(pi \|\| pi_ref)``. |
-| 72 | `function` | `free_energy_against_tilted` | docstring | Variational free energy of ``policy`` against the reward-tilted model. |
-| 85 | `function` | `verify_optimality` | docstring | Numerically confirm the reward-tilted target maximises ``J``. |
+| 63 | `function` | `expected_reward` | inventory fallback | Inventory fallback for function `expected_reward` defined at `src/firstprinciples/reward_tilting.py:63`. |
+| 69 | `function` | `kl_regularized_objective` | docstring | ``J(pi) = E_pi[R] - beta * D_KL(pi \|\| pi_ref)``. |
+| 76 | `function` | `free_energy_against_tilted` | docstring | Variational free energy of ``policy`` against the reward-tilted model. |
+| 89 | `function` | `verify_optimality` | docstring | Numerically confirm the reward-tilted target maximises ``J``. |
 
 ## `src/firstprinciples/sdpg.py`
 
@@ -1141,16 +1141,16 @@ Total documented definitions: 1168
 | 33 | `function` | `_field_sha256` | docstring | Deterministic content hash of a single artifact field value. |
 | 40 | `function` | `_field_level_provenance_rows` | docstring | Per-field lineage rows (AI-PROVENANCE-FIELDS-1). |
 | 88 | `function` | `build_artifact_provenance` | inventory fallback | Inventory fallback for function `build_artifact_provenance` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:88`. |
-| 132 | `function` | `_artifact_bundles` | inventory fallback | Inventory fallback for function `_artifact_bundles` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:132`. |
-| 216 | `function` | `build_replay_matrix` | inventory fallback | Inventory fallback for function `build_replay_matrix` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:216`. |
-| 272 | `function` | `build_sensitivity_sweep` | inventory fallback | Inventory fallback for function `build_sensitivity_sweep` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:272`. |
-| 295 | `function` | `build_sensitivity_sweep.cell` | inventory fallback | Inventory fallback for function `build_sensitivity_sweep.cell` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:295`. |
-| 365 | `function` | `build_uncertainty_summary` | inventory fallback | Inventory fallback for function `build_uncertainty_summary` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:365`. |
-| 434 | `function` | `build_counterexample_matrix` | inventory fallback | Inventory fallback for function `build_counterexample_matrix` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:434`. |
-| 440 | `function` | `build_model_checking_witnesses` | inventory fallback | Inventory fallback for function `build_model_checking_witnesses` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:440`. |
-| 506 | `function` | `build_interop_roundtrip_report` | docstring | Canonical interop report built on the GENUINE parse->write->parse round-trip. |
-| 578 | `function` | `build_adversarial_audit` | inventory fallback | Inventory fallback for function `build_adversarial_audit` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:578`. |
-| 584 | `function` | `build_blocked_scope_manifest` | inventory fallback | Inventory fallback for function `build_blocked_scope_manifest` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:584`. |
+| 134 | `function` | `_artifact_bundles` | inventory fallback | Inventory fallback for function `_artifact_bundles` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:134`. |
+| 218 | `function` | `build_replay_matrix` | inventory fallback | Inventory fallback for function `build_replay_matrix` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:218`. |
+| 274 | `function` | `build_sensitivity_sweep` | inventory fallback | Inventory fallback for function `build_sensitivity_sweep` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:274`. |
+| 297 | `function` | `build_sensitivity_sweep.cell` | inventory fallback | Inventory fallback for function `build_sensitivity_sweep.cell` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:297`. |
+| 367 | `function` | `build_uncertainty_summary` | inventory fallback | Inventory fallback for function `build_uncertainty_summary` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:367`. |
+| 436 | `function` | `build_counterexample_matrix` | inventory fallback | Inventory fallback for function `build_counterexample_matrix` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:436`. |
+| 442 | `function` | `build_model_checking_witnesses` | inventory fallback | Inventory fallback for function `build_model_checking_witnesses` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:442`. |
+| 508 | `function` | `build_interop_roundtrip_report` | docstring | Canonical interop report built on the GENUINE parse->write->parse round-trip. |
+| 580 | `function` | `build_adversarial_audit` | inventory fallback | Inventory fallback for function `build_adversarial_audit` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:580`. |
+| 586 | `function` | `build_blocked_scope_manifest` | inventory fallback | Inventory fallback for function `build_blocked_scope_manifest` defined at `src/roadmap_tracks/sheaf_tracks_builders.py:586`. |
 
 ## `src/roadmap_tracks/sheaf_tracks_reports.py`
 
@@ -1440,15 +1440,15 @@ Total documented definitions: 1168
 | 176 | `function` | `_artifact_record` | inventory fallback | Inventory fallback for function `_artifact_record` defined at `src/validation_spine/artifacts.py:176`. |
 | 195 | `function` | `_config_record` | inventory fallback | Inventory fallback for function `_config_record` defined at `src/validation_spine/artifacts.py:195`. |
 | 205 | `function` | `build_artifact_provenance` | docstring | Build deterministic artifact lineage and hash records. |
-| 232 | `function` | `_same_json` | inventory fallback | Inventory fallback for function `_same_json` defined at `src/validation_spine/artifacts.py:232`. |
-| 238 | `function` | `_copy_replay_inputs` | inventory fallback | Inventory fallback for function `_copy_replay_inputs` defined at `src/validation_spine/artifacts.py:238`. |
-| 247 | `function` | `build_reproducibility_replay` | docstring | Replay deterministic toy producers in a temporary tree and compare outputs. |
-| 324 | `function` | `build_counterexample_matrix` | docstring | Use the same registered, receipt-backed producer as the promoted track. |
-| 331 | `function` | `write_validation_spine_artifacts` | docstring | Write provenance, replay, and counterexample artifacts. |
-| 358 | `function` | `validate_artifact_provenance` | inventory fallback | Inventory fallback for function `validate_artifact_provenance` defined at `src/validation_spine/artifacts.py:358`. |
-| 434 | `function` | `validate_reproducibility_replay` | inventory fallback | Inventory fallback for function `validate_reproducibility_replay` defined at `src/validation_spine/artifacts.py:434`. |
-| 478 | `function` | `validate_counterexample_matrix` | inventory fallback | Inventory fallback for function `validate_counterexample_matrix` defined at `src/validation_spine/artifacts.py:478`. |
-| 488 | `function` | `validate_validation_spine` | docstring | Return all validation-spine artifact issues. |
+| 235 | `function` | `_same_json` | inventory fallback | Inventory fallback for function `_same_json` defined at `src/validation_spine/artifacts.py:235`. |
+| 241 | `function` | `_copy_replay_inputs` | inventory fallback | Inventory fallback for function `_copy_replay_inputs` defined at `src/validation_spine/artifacts.py:241`. |
+| 250 | `function` | `build_reproducibility_replay` | docstring | Replay deterministic toy producers in a temporary tree and compare outputs. |
+| 327 | `function` | `build_counterexample_matrix` | docstring | Use the same registered, receipt-backed producer as the promoted track. |
+| 334 | `function` | `write_validation_spine_artifacts` | docstring | Write provenance, replay, and counterexample artifacts. |
+| 361 | `function` | `validate_artifact_provenance` | inventory fallback | Inventory fallback for function `validate_artifact_provenance` defined at `src/validation_spine/artifacts.py:361`. |
+| 437 | `function` | `validate_reproducibility_replay` | inventory fallback | Inventory fallback for function `validate_reproducibility_replay` defined at `src/validation_spine/artifacts.py:437`. |
+| 481 | `function` | `validate_counterexample_matrix` | inventory fallback | Inventory fallback for function `validate_counterexample_matrix` defined at `src/validation_spine/artifacts.py:481`. |
+| 491 | `function` | `validate_validation_spine` | docstring | Return all validation-spine artifact issues. |
 
 ## `src/visualizations/animation.py`
 
