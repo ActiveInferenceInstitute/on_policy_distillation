@@ -79,7 +79,8 @@ def _field_level_provenance_rows(root: Path, artifact_rows: list[dict[str, Any]]
                     "deterministic_seed": row["deterministic_seed"],
                     "config_digest": row["config_digest"],
                     "source_commit": row["source_commit"],
-                    "complete": bool(row["producer"]) and bool(row["source_commit"]),
+                    "complete": bool(row["producer"])
+                    and row["source_commit"] not in (None, "", "unknown"),
                 }
             )
     return field_rows

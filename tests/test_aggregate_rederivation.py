@@ -31,7 +31,7 @@ def _spec_fields(spec: tuple) -> set[str]:
         return {"observed", "receipt_sha256"}
     if kind in {"true", "nonempty", "empty", "positive", "unique"}:
         return {spec[1]}
-    if kind == "equals":
+    if kind in {"equals", "not_in"}:
         return {spec[1]}
     if kind == "fields_equal":
         return {spec[1], spec[2]}
@@ -107,6 +107,26 @@ def test_predicate_mini_language() -> None:
     assert rederive_aggregate({"rows": [{"key": "a"}, {"key": "b"}]}, spec_unique) is True
     assert rederive_aggregate({"rows": [{"key": "a"}, {"key": "a"}]}, spec_unique) is False
     assert rederive_aggregate({"rows": [{"key": "a"}, {"key": ""}]}, spec_unique) is False
+    spec_not_in = ("not_in", "commit", (None, "", "unknown"))
+    assert rederive_aggregate({"rows": [{"commit": "deadbeef"}]}, spec_not_in) is True
+    assert rederive_aggregate({"rows": [{"commit": "unknown"}]}, spec_not_in) is False
+    assert rederive_aggregate({"rows": [{"commit": ""}]}, spec_not_in) is False
+    assert rederive_aggregate({"rows": [{}]}, spec_not_in) is False
+
+
+def test_unknown_source_commit_rederives_false() -> None:
+    """A row-level "unknown" must not re-derive ``all_source_commits`` as true.
+
+    Both provenance writers treat that sentinel as a missing commit; the read-time
+    re-derivation has to agree or a stored/forged ``true`` still validates.
+    """
+    spec = dict(ARTIFACT_AGGREGATE_RULES["output/data/artifact_provenance.json"])[
+        "all_source_commits"
+    ]
+    payload = {"rows": [{"source_commit": "unknown"}], "all_source_commits": True}
+    assert rederive_aggregate(payload, spec) is False
+    payload = {"rows": [{"source_commit": "deadbeef"}], "all_source_commits": True}
+    assert rederive_aggregate(payload, spec) is True
 
 
 def _isolated_copy(project_root: Path, tmp_path: Path, rels: list[str]) -> Path:
