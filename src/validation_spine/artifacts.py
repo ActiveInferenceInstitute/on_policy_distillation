@@ -223,7 +223,10 @@ def build_artifact_provenance(project_root: Path) -> dict[str, Any]:
         ),
         "all_seeded": all(isinstance(record.get("deterministic_seed"), int) for record in artifacts.values()),
         "all_config_digests": all(record.get("config_digest") == _config_digest(root) for record in artifacts.values()),
-        "all_source_commits": all(bool(record.get("source_commit")) for record in artifacts.values()),
+        "all_source_commits": all(
+            record.get("source_commit") not in (None, "", "unknown")
+            for record in artifacts.values()
+        ),
         "all_producers_configured": all(producer_coverage.values()),
         "cycle_hash_exclusions": sorted(CORE_HASH_EXCLUSIONS),
     }
