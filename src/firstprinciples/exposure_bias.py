@@ -77,7 +77,8 @@ def exposure_gap(spec: DriftSpec) -> dict[str, float]:
     curves = drift_curves(spec)
     off_final = curves["off_policy"][-1]
     on_final = curves["on_policy"][-1]
-    fixed_point = spec.on_recovery / (1.0 - spec.accuracy + spec.on_recovery)
+    denominator = 1.0 - spec.accuracy + spec.on_recovery
+    fixed_point = spec.on_recovery / denominator if denominator > 0.0 else 0.0
     return {
         "off_policy_final": off_final,
         "on_policy_final": on_final,
