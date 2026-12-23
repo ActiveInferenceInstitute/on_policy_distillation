@@ -123,7 +123,9 @@ def build_artifact_provenance(project_root: Path) -> dict[str, Any]:
         "all_hashed": all((row["exists"] and row["sha256"]) or row["cycle_excluded"] for row in rows),
         "all_seeded": all(isinstance(row.get("deterministic_seed"), int) for row in rows),
         "all_config_digests": all(bool(row.get("config_digest")) for row in rows),
-        "all_source_commits": all(bool(row.get("source_commit")) for row in rows),
+        "all_source_commits": all(
+            row.get("source_commit") not in (None, "", "unknown") for row in rows
+        ),
         "all_producers_configured": all(coverage.values()),
         "cycle_hash_exclusions": sorted(row["artifact"] for row in rows if row["cycle_excluded"]),
     }
