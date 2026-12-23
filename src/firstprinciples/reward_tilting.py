@@ -50,7 +50,11 @@ def reward_tilted_target(reference: ArrayF, reward: ArrayF, beta: float) -> Arra
     r = np.asarray(reward, dtype=np.float64).ravel()
     if r.shape != ref.shape:
         raise ValueError("reward and reference must share a shape")
-    logits = np.log(np.where(ref > 0.0, ref, 1e-300)) + r / beta
+    # A zero-probability reference action must stay at zero mass: flooring it to
+    # a tiny probability would let a large reward move all mass onto it.
+    with np.errstate(divide="ignore"):
+        log_reference = np.where(ref > 0.0, np.log(ref), -np.inf)
+    logits = log_reference + r / beta
     logits -= logits.max()
     weights = np.exp(logits)
     return weights / weights.sum()

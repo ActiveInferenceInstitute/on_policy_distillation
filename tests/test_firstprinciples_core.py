@@ -244,3 +244,17 @@ def test_taxonomy_structure() -> None:
     assert "position_weighted_reliability" in taxonomy.SIGNAL_SOURCES
     # Hinton KD is the off-policy baseline.
     assert taxonomy.METHODS[0].on_policy is False
+
+
+def test_zero_probability_reference_keeps_zero_mass() -> None:
+    reference = np.array([1.0, 0.0])
+    reward = np.array([0.0, 1000.0])
+    target = rt.reward_tilted_target(reference, reward, beta=1.0)
+    assert target[1] == 0.0
+    assert target[0] == pytest.approx(1.0)
+
+
+def test_exposure_gap_handles_a_zero_fixed_point_denominator() -> None:
+    gap = eb.exposure_gap(eb.DriftSpec(accuracy=1.0, on_recovery=0.0))
+    assert math.isfinite(gap["on_policy_fixed_point"])
+    assert gap["on_policy_fixed_point"] == 0.0
