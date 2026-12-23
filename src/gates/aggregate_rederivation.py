@@ -47,6 +47,7 @@ __all__ = [
 # A predicate spec is a tuple mini-language evaluated per row:
 #   ("true", field)              -> row[field] is True
 #   ("nonempty", field)          -> row[field] is a non-empty str/list/dict/number-or-bool-present
+#   ("not_in", field, values)    -> row[field] not in values (e.g. reject a missing-value sentinel)
 #   ("empty", field)             -> row[field] is an empty list/dict/str or None
 #   ("equals", field, value)     -> row[field] == value
 #   ("positive", field)          -> row[field] is a number > 0
@@ -70,6 +71,8 @@ def _eval_spec(spec: Spec, row: dict[str, Any]) -> bool:
         if isinstance(value, (str, list, dict, tuple)):
             return len(value) > 0
         return True
+    if kind == "not_in":
+        return row.get(spec[1]) not in spec[2]
     if kind == "empty":
         value = row.get(spec[1])
         return value is None or (isinstance(value, (str, list, dict, tuple)) and len(value) == 0)
@@ -114,7 +117,9 @@ ARTIFACT_AGGREGATE_RULES: dict[str, tuple[tuple[str, Spec], ...]] = {
         ("all_hashed", ("any", ("true", "hash_checked"), ("true", "cycle_excluded"))),
         ("all_producers_configured", ("true", "producer_configured")),
         ("all_config_digests", ("nonempty", "config_digest")),
-        ("all_source_commits", ("nonempty", "source_commit")),
+        # Writers record "unknown" when the root is not a git checkout; that sentinel is a
+        # missing commit, so it must not satisfy a row-level non-empty check.
+        ("all_source_commits", ("not_in", "source_commit", (None, "", "unknown"))),
     ),
     "output/data/causal_ablation_matrix.json": (("all_deterministic", ("true", "deterministic")),),
     "output/data/cross_track_symbol_table.json": (
