@@ -26,6 +26,7 @@ locked `jaxlib` has no wheel for CPython 3.15, so `uv sync --locked` fails there
 | `negative-controls` | Record the registered per-case pytest observation receipts used by release validation. |
 | `chain` | Existing convergent artifact runner, bounded to four convergence passes. |
 | `render` | Existing canonical `scripts/render_pdf.py` command. Requires generated artifacts, `pandoc`, and `xelatex`. |
+| `soak` | Fail-closed validation of the local five-run test-isolation soak transcript (`output/reports/test_isolation_soak.json`): missing, incomplete, or red-chunk evidence fails. Not part of the CI sequence because the transcript is local gitignored evidence. |
 | `all` | `lint`, `docs`, `gnn`, `negative-controls`, `chain`, `full`, sequentially. Rendering remains separate. |
 
 Run one arm with `uv run --extra dev python scripts/gate.py ARM`. Run `chain`

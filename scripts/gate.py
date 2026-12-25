@@ -20,6 +20,9 @@ Arms
             clean checkout must run before `full` and `render`.
 ``render``  the canonical manuscript PDF (`scripts/render_pdf.py`); needs the
             `chain` arm's artifacts, pandoc, and xelatex.
+``soak``    fail-closed validation of the local five-run test-isolation soak
+            report (`output/reports/test_isolation_soak.json`); missing,
+            incomplete, or red-chunk evidence fails.
 ``all``     the CI sequence: lint, docs, gnn, negative-controls, chain, full.
 
 There is no `types` arm: the project configures no static type checker.
@@ -62,8 +65,10 @@ GNN_PYTHON = "3.12"
 #: Arms the CI sequence runs, in order. `render` stays a separate arm: CI does
 #: not build the PDF, and neither does `all`.
 CI_ARM_ORDER = ("lint", "docs", "gnn", "negative-controls", "chain", "full")
+#: Default local soak transcript validated by the `soak` arm (gitignored evidence).
+DEFAULT_SOAK_REPORT = PROJECT_ROOT / "output" / "reports" / "test_isolation_soak.json"
 #: Every selectable arm name.
-ARM_NAMES = ("lint", "fast", "full", "docs", "gnn", "negative-controls", "chain", "render", "all")
+ARM_NAMES = ("lint", "fast", "full", "docs", "gnn", "negative-controls", "chain", "render", "soak", "all")
 
 
 def _python() -> str:
@@ -134,6 +139,20 @@ def gnn_commands() -> list[list[str]]:
             "-q",
             "--no-cov",
         ],
+    ]
+
+
+def soak_commands(report_path: Path | None = None) -> list[list[str]]:
+    """Fail-closed validation of the local five-run test-isolation soak report."""
+    report = report_path if report_path is not None else DEFAULT_SOAK_REPORT
+    return [
+        [
+            _python(),
+            str(PROJECT_ROOT / "scripts" / "run_test_isolation_soak.py"),
+            "--validate-report",
+            str(report),
+            "--require-complete",
+        ]
     ]
 
 
@@ -319,7 +338,7 @@ def run_commands(label: str, commands: list[list[str]], env: dict[str, str] | No
     return 0
 
 
-def run_arm(arm: str) -> int:
+def run_arm(arm: str, *, soak_report: Path | None = None) -> int:
     """Dispatch one arm by name."""
     if arm in ("gnn", "full"):
         pin = _read_bootstrap_pin()
@@ -340,6 +359,7 @@ def run_arm(arm: str) -> int:
         "negative-controls": negative_control_commands,
         "chain": chain_commands,
         "render": render_commands,
+        "soak": lambda: soak_commands(soak_report),
     }[arm]()
     return run_commands(arm, commands)
 
@@ -365,6 +385,7 @@ def arm_table() -> list[str]:
         "negative-controls " + " | ".join(_display(cmd) for cmd in negative_control_commands()),
         "chain  " + " | ".join(_display(cmd) for cmd in chain_commands()),
         "render " + " | ".join(_display(cmd) for cmd in render_commands()),
+        "soak   " + " | ".join(_display(cmd) for cmd in soak_commands()),
         "all    " + ", ".join(CI_ARM_ORDER),
     ]
     return rows
@@ -377,9 +398,15 @@ def main(argv: list[str] | None = None) -> int:
         nargs="?",
         default="fast",
         choices=ARM_NAMES,
-        help="lint | fast | full | docs | gnn | negative-controls | chain | render | all (default: fast)",
+        help="lint | fast | full | docs | gnn | negative-controls | chain | render | soak | all (default: fast)",
     )
     parser.add_argument("--list", action="store_true", help="print each arm and the argv it runs")
+    parser.add_argument(
+        "--soak-report",
+        type=Path,
+        default=None,
+        help="override the soak transcript path validated by the soak arm",
+    )
     args = parser.parse_args(argv)
 
     if args.list:
@@ -393,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
                 return code
         print("[all] OK")
         return 0
-    return run_arm(args.arm)
+    return run_arm(args.arm, soak_report=args.soak_report)
 
 
 if __name__ == "__main__":

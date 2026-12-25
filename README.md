@@ -78,6 +78,7 @@ uv run --extra dev python scripts/gate.py negative-controls # record per-case ob
 uv run --extra dev python scripts/gate.py chain    # regenerate + validate the artifact tree
 uv run --extra dev python scripts/gate.py full     # release coverage gate (after the chain)
 uv run --extra dev python scripts/gate.py render   # canonical PDF (after the chain)
+uv run --extra dev python scripts/gate.py soak     # fail-closed local soak transcript validation
 uv run --extra dev python scripts/gate.py all      # the CI sequence: lint, docs, gnn, negative-controls, chain, full
 ```
 

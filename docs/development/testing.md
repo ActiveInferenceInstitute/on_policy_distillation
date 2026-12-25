@@ -154,6 +154,14 @@ The same-seed policy applies to both layers. If a shuffled soak is red, rerun
 the exact seed or exact failing chunk group to diagnose it; do not change seeds
 to search for a green transcript.
 
+The gate's `soak` arm runs the same fail-closed validation against the default
+transcript path and exits non-zero when the report is missing, incomplete, or
+records a failed chunk:
+
+```bash
+.venv/bin/python scripts/gate.py soak
+```
+
 ## See also
 
 - [`conventions.md`](conventions.md) — code conventions and the writer/validator boundary.
