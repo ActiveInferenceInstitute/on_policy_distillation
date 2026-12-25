@@ -93,7 +93,7 @@ and doubled-space ontology mutant remain unchanged in scope.
 `GNN_BOOTSTRAP` and `GNN_SOURCE_MANIFEST` must name independently frozen producer
 resources. Their source-owned SHA-256 identities are respectively
 `e04e9114c860a622f26ee8d323ac44b77c6484f5a29bdc7654fb298a9b58c3b2`
-and `2913aceadb5d3396b718cef1f4185bd9e0eff4fd85c141167a4ec3cfbc1e5d03`.
+and `1b11d90e06f1580e8a99b276fd5861ddb5b3c73d80bdd4352d2f3543ec5335b7`.
 The complete v6.0.0 manifest covers 1,281 files. The producer verifies source
 before imports, module ownership, and unchanged bytes at the verdict boundary.
 Missing or changed resources fail closed; no installed-runtime fallback or
@@ -103,7 +103,7 @@ manifest. A local conformance receipt does not establish hosted delivery.
 
 The workflow acquires both resources into its own ignored workspace output
 directory before any verdict and verifies their exact SHA-256 identities.
-The workflow downloads both files from the [immutable producer custody commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/e9fc507386259a6d04f45ae0e1e5991d0b0cec28). The manifest identifies the same `v6.0.0` parser commit `574a43ed25670d52e1e6c0a8418ab25cb2f47041` as the repository pin. Follow the [local setup](../../.github/GNN.md#how-the-job-provisions-it) to supply the same files when running the gate outside CI.
+The workflow downloads both files from the [immutable producer custody commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/e9fc507386259a6d04f45ae0e1e5991d0b0cec28). The manifest identifies the same `v6.0.0` parser commit `fe5f9cc0d717e71e3855e0029843da4cc98ef3d4` as the repository pin. Follow the [local setup](../../.github/GNN.md#how-the-job-provisions-it) to supply the same files when running the gate outside CI.
 Job-level paths use the permitted `github.workspace` context; `runner` is not
 available in `jobs.<job_id>.env`. The checkout and both resource paths stay
 bound across all arms.
