@@ -12,7 +12,7 @@ The canonical pin file is [`../gnn/upstream.json`](../gnn/upstream.json), schema
 | Field | Value |
 | --- | --- |
 | `repository` | `https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation` |
-| `commit` | `574a43ed25670d52e1e6c0a8418ab25cb2f47041` |
+| `commit` | `fe5f9cc0d717e71e3855e0029843da4cc98ef3d4` |
 | `tag` / `version` | `v6.0.0` / `6.0.0` |
 | `parser_module` / `parser_class` | `gnn.parsers.markdown_parser` / `MarkdownGNNParser` |
 
@@ -54,7 +54,7 @@ the specification syntax, not digest equality with the project parser.
 Check steps invoke arms of [`../scripts/gate.py`](../scripts/gate.py);
 setup remains in the workflow, and check argv is owned by the entry point.
 
-For local conformance, first save the independently frozen [bootstrap](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e9fc507386259a6d04f45ae0e1e5991d0b0cec28/gnn_bootstrap.py) and [source manifest](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e9fc507386259a6d04f45ae0e1e5991d0b0cec28/v6.0.0-source-manifest.json). Use the raw file bytes. The gate requires both selectors and verifies both SHA-256 digests before importing the parser. Keep them set for the coverage arm when running the [full gate sequence](../docs/development/gate.md#arms).
+For local conformance, first save the independently frozen [bootstrap](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/e9fc507386259a6d04f45ae0e1e5991d0b0cec28/gnn_bootstrap.py) and [source manifest](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/56024aa2ba7a07864eb9c985df2d23dc1914392d/interop/v6.0.0-fe5f9cc0-source-manifest.json). Use the raw file bytes. The gate requires both selectors and verifies both SHA-256 digests before importing the parser. Keep them set for the coverage arm when running the [full gate sequence](../docs/development/gate.md#arms).
 
 ```bash
 export GNN_BOOTSTRAP=/absolute/path/to/gnn_bootstrap.py
