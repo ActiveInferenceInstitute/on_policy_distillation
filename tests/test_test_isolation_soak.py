@@ -171,3 +171,58 @@ def test_validate_report_rejects_malformed_totals(project_root: Path) -> None:
     issues = soak.validate_report_payload(report)
 
     assert any("passed disagrees" in issue for issue in issues)
+
+
+def test_validate_report_missing_file_fails_closed(project_root: Path, tmp_path: Path) -> None:
+    soak = _load_soak_module(project_root)
+    missing = tmp_path / "absent-soak.json"
+
+    assert soak.main(["--validate-report", str(missing), "--require-complete"]) == 1
+
+
+def test_validate_report_rejects_failed_chunk_even_if_flagged_ok(project_root: Path) -> None:
+    soak = _load_soak_module(project_root)
+    report = soak.build_report([_green_row(index + 1, 61300 + index) for index in range(5)], required_runs=5)
+    report["rows"][0]["stdout_tail"] = ["chunk 4/11 [EXIT 1]: tests/test_alpha.py"]
+    report["failed_chunk_ids"] = [4]
+    report["complete_soak"] = True
+
+    issues = soak.validate_report_payload(report, require_complete=True)
+
+    assert any("failed chunk ids present" in issue for issue in issues)
+
+
+def test_gate_soak_arm_fails_closed_on_missing_incomplete_and_red_reports(
+    project_root: Path, tmp_path: Path
+) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gate", project_root / "scripts" / "gate.py")
+    assert spec is not None and spec.loader is not None
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    soak = _load_soak_module(project_root)
+
+    missing = tmp_path / "missing.json"
+    assert gate.run_commands("soak", gate.soak_commands(missing)) != 0
+
+    incomplete = tmp_path / "incomplete.json"
+    incomplete.write_text(
+        json.dumps(soak.build_report([_green_row(1, 61300)], required_runs=5)), encoding="utf-8"
+    )
+    assert gate.run_commands("soak", gate.soak_commands(incomplete)) != 0
+
+    red = tmp_path / "red.json"
+    red.write_text(
+        json.dumps(soak.build_report([_red_row(soak, 1, 61300)], required_runs=5)), encoding="utf-8"
+    )
+    assert gate.run_commands("soak", gate.soak_commands(red)) != 0
+
+    complete = tmp_path / "complete.json"
+    complete.write_text(
+        json.dumps(
+            soak.build_report([_green_row(index + 1, 61300 + index) for index in range(5)], required_runs=5)
+        ),
+        encoding="utf-8",
+    )
+    assert gate.run_commands("soak", gate.soak_commands(complete)) == 0

@@ -247,6 +247,8 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
 
     if report.get("failed_chunk_ids") != sorted(expected_failed_chunk_ids):
         issues.append("failed_chunk_ids does not match row diagnostics")
+    if require_complete and expected_failed_chunk_ids:
+        issues.append(f"failed chunk ids present: {sorted(expected_failed_chunk_ids)}")
     if report.get("failed_tests") != _unique_preserve_order(expected_failed_tests):
         issues.append("failed_tests does not match row diagnostics")
     if report.get("diagnostics_complete") != diagnostics_complete:
@@ -346,7 +348,17 @@ def main(argv: list[str] | None = None) -> int:
         report_path = (
             args.validate_report if args.validate_report.is_absolute() else PROJECT_ROOT / args.validate_report
         )
-        report = json.loads(report_path.read_text(encoding="utf-8"))
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            print(f"FAIL: soak report is missing: {report_path}", file=sys.stderr)
+            return 1
+        except json.JSONDecodeError as exc:
+            print(f"FAIL: soak report is not valid JSON: {report_path}: {exc}", file=sys.stderr)
+            return 1
+        if not isinstance(report, dict):
+            print(f"FAIL: soak report must be a JSON object: {report_path}", file=sys.stderr)
+            return 1
         issues = validate_report_payload(report, require_complete=args.require_complete)
         if issues:
             for issue in issues:
