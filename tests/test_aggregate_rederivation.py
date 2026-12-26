@@ -12,6 +12,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from gates.aggregate_rederivation import (
     ARTIFACT_AGGREGATE_RULES,
     aggregate_rederivation_rows,
@@ -44,6 +46,7 @@ def _spec_fields(spec: tuple) -> set[str]:
     raise AssertionError(f"unknown spec kind {kind!r}")
 
 
+@pytest.mark.requires_chain
 def test_rules_match_live_payloads(project_root: Path) -> None:
     """Meta-test: every rule references a real artifact, aggregate, and row fields.
 
@@ -65,6 +68,7 @@ def test_rules_match_live_payloads(project_root: Path) -> None:
             assert not missing, f"{rel}:{aggregate_field} predicate fields absent from rows: {missing}"
 
 
+@pytest.mark.requires_chain
 def test_live_tree_aggregates_consistent(project_root: Path) -> None:
     rows = aggregate_rederivation_rows(project_root)
     bad = [row for row in rows if not row["consistent"]]
@@ -72,6 +76,7 @@ def test_live_tree_aggregates_consistent(project_root: Path) -> None:
     assert aggregates_consistent(project_root) is True
 
 
+@pytest.mark.requires_chain
 def test_validate_outputs_exposes_rederivation_check(project_root: Path) -> None:
     from gates.validation import validate_outputs
 
@@ -145,6 +150,7 @@ def _mutate_row_keep_flag(root: Path, rel: str, mutate) -> None:
     path.write_text(json.dumps(payload), encoding="utf-8")
 
 
+@pytest.mark.requires_chain
 def test_lying_flag_caught_stale_report(project_root: Path, tmp_path: Path) -> None:
     rel = "output/reports/stale_artifact_report.json"
     root = _isolated_copy(project_root, tmp_path, [rel])
@@ -157,6 +163,7 @@ def test_lying_flag_caught_stale_report(project_root: Path, tmp_path: Path) -> N
     assert lying and not lying[0]["consistent"], "mutated row with stale True flag must be caught"
 
 
+@pytest.mark.requires_chain
 def test_lying_flag_caught_lean_inventory(project_root: Path, tmp_path: Path) -> None:
     rel = "output/reports/lean_theorem_inventory.json"
     root = _isolated_copy(project_root, tmp_path, [rel])
@@ -166,6 +173,7 @@ def test_lying_flag_caught_lean_inventory(project_root: Path, tmp_path: Path) ->
     assert lying and not lying[0]["consistent"], "sorry theorem under all_proved=True must be caught"
 
 
+@pytest.mark.requires_chain
 def test_lying_flag_caught_diffoscope(project_root: Path, tmp_path: Path) -> None:
     rel = "output/reports/artifact_diffoscope.json"
     root = _isolated_copy(project_root, tmp_path, [rel])
@@ -175,6 +183,7 @@ def test_lying_flag_caught_diffoscope(project_root: Path, tmp_path: Path) -> Non
     assert lying and not lying[0]["consistent"], "unequal hash row under all_equal=True must be caught"
 
 
+@pytest.mark.requires_chain
 def test_lying_flag_caught_conditional_posterior_grid(project_root: Path, tmp_path: Path) -> None:
     """Conditional predicate: available-but-unnormalized posterior must be caught."""
     rel = "output/data/pymdp_policy_posterior_grid.json"
@@ -190,6 +199,7 @@ def test_lying_flag_caught_conditional_posterior_grid(project_root: Path, tmp_pa
     assert lying and not lying[0]["consistent"]
 
 
+@pytest.mark.requires_chain
 def test_scope_boundary_wording_mutation_caught(project_root: Path, tmp_path: Path) -> None:
     rel = "output/reports/scope_boundary_audit.json"
     scope_spec = ARTIFACT_AGGREGATE_RULES[rel][0][1]
@@ -256,6 +266,7 @@ def test_scope_boundary_audit_allows_negated_scope_guardrails(tmp_path: Path) ->
     assert payload["rows"][0]["negated_hits"]
 
 
+@pytest.mark.requires_chain
 def test_false_flag_over_passing_rows_is_inconsistent(project_root: Path, tmp_path: Path) -> None:
     """Inverse lying case: a False flag over all-passing rows is broken bookkeeping."""
     rel = "output/reports/stale_artifact_report.json"

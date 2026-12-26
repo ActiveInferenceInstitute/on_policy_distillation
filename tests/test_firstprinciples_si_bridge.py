@@ -10,6 +10,7 @@ import pytest
 from firstprinciples import si_bridge
 
 
+@pytest.mark.requires_chain
 def test_cue_before_arm_and_entropy_collapse(project_root: Path) -> None:
     p = si_bridge.build_payload(project_root)
     assert p["cue_before_arm"] is True
@@ -17,6 +18,7 @@ def test_cue_before_arm_and_entropy_collapse(project_root: Path) -> None:
     assert p["entropy_collapses_at_cue"] is True
 
 
+@pytest.mark.requires_chain
 def test_quantitative_match_to_si_post_cue_entropy(project_root: Path) -> None:
     # The headline: analytical residual == pymdp post-cue belief entropy to <1e-6.
     p = si_bridge.build_payload(project_root)
@@ -25,6 +27,7 @@ def test_quantitative_match_to_si_post_cue_entropy(project_root: Path) -> None:
     assert p["efe_selects_cue_at_validity"] is True
 
 
+@pytest.mark.requires_chain
 def test_match_is_validity_specific_and_blinded_control_bites(project_root: Path) -> None:
     p = si_bridge.build_payload(project_root)
     assert p["match_is_validity_specific"] is True  # wrong validities do NOT match
@@ -37,6 +40,7 @@ def test_analytical_residual_tracks_validity() -> None:
     assert si_bridge.analytical_residual_at_validity(1.0) < 1e-9
 
 
+@pytest.mark.requires_chain
 def test_per_step_trajectory_matches_pymdp(project_root: Path) -> None:
     # The analytical running-Bayesian belief entropy predicts the pymdp SI agent's
     # entropy at EVERY step, not just post-cue.
@@ -47,12 +51,14 @@ def test_per_step_trajectory_matches_pymdp(project_root: Path) -> None:
     assert p["monotone_collapse_measured"] is True and p["monotone_collapse_predicted"] is True
 
 
+@pytest.mark.requires_chain
 def test_trajectory_controls_bite(project_root: Path) -> None:
     p = si_bridge.build_payload(project_root)
     assert p["wrong_validity_breaks_trajectory"] is True  # wrong cue validity
     assert p["shuffled_order_breaks_trajectory"] is True  # reversed observation order
 
 
+@pytest.mark.requires_chain
 def test_trajectory_rederived_from_obs_not_stored_vector(project_root: Path) -> None:
     # A lie in the stored analytical vector is harmless (validate recomputes from
     # the observation sequences); a tampered observation sequence is caught.
@@ -77,6 +83,7 @@ def test_analytical_entropy_trajectory_shape() -> None:
     assert traj[2] == pytest.approx(0.0, abs=1e-12)
 
 
+@pytest.mark.requires_chain
 def test_validate_payload_accepts_honest_and_catches_lie(project_root: Path) -> None:
     p = si_bridge.build_payload(project_root)
     assert si_bridge.validate_payload(p) == []

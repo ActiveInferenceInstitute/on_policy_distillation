@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from gates.output_checks import _gate_index_binding
 from roadmap_tracks.integration_audit_builders import (
     GATE_INDEX_ROWS,
@@ -51,6 +53,7 @@ def _index_payload() -> dict:
     return build_validation_gate_index(PROJECT_ROOT)
 
 
+@pytest.mark.requires_chain
 def test_gate_index_derives_indexed_from_disk() -> None:
     payload = _index_payload()
     assert payload["all_indexed"] is True
@@ -65,6 +68,7 @@ def test_gate_index_fails_when_inputs_missing() -> None:
     assert all(row["indexed"] is False for row in payload["rows"])
 
 
+@pytest.mark.requires_chain
 def test_registry_rows_all_bind_to_live_surface() -> None:
     payload = _index_payload()
     assert _gate_index_binding(payload, LIVE_CHECK_KEYS) is True

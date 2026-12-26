@@ -32,6 +32,21 @@ def tmp_output(tmp_path: Path) -> Path:
     return out
 
 
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Skip chain-dependent tests in the fast lanes until the chain has run.
+
+    Only the last step of the chain writes ``validation_report.json``. The full
+    gate selects ``artifact_slow`` too, so it never skips here: without the
+    generated tree these tests run and fail.
+    """
+    if item.get_closest_marker("requires_chain") is None:
+        return
+    if "not artifact_slow" not in item.config.getoption("markexpr"):
+        return
+    if not (PROJECT_ROOT / "output" / "reports" / "validation_report.json").is_file():
+        pytest.skip("generated artifacts missing (run scripts/gate.py negative-controls, then chain)")
+
+
 @pytest.fixture(autouse=True)
 def isolate_mutating_artifact_tests(request: pytest.FixtureRequest):
     """Prevent artifact mutation tests from reusing stale bootstrap state."""

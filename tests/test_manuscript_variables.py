@@ -14,6 +14,7 @@ from manuscript.variables import generate_variables
 pytestmark = pytest.mark.timeout(300)
 
 
+@pytest.mark.requires_chain
 def test_generate_variables_with_outputs() -> None:
     root = Path(__file__).resolve().parents[1]
     vars_ = generate_variables(root, require_analysis_outputs=False)
