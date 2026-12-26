@@ -141,6 +141,7 @@ def test_validate_outputs_negative_analytical_invariants_fail(project_root: Path
         path.write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
 
 
+@pytest.mark.requires_chain
 def test_validate_outputs_simulation_invariants_fails_closed_on_missing_block(
     project_root: Path, tmp_path: Path
 ) -> None:

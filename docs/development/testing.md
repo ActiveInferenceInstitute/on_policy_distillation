@@ -45,6 +45,7 @@ unregistered marker is an error). The marker contract is itself tested by
 | `render_slow` | Figure rendering, animation, rollout, or large-compose tests, kept out of the daily edit loop. |
 | `mutates_artifacts` | Tests that temporarily mutate generated or tracked artifact files. |
 | `requires_pymdp` | Tests that import `inferactively-pymdp`. |
+| `requires_chain` | Tests that read outputs of the `chain` arm. The fast lanes skip them until `negative-controls` and `chain` have run. The full gate runs them and fails without that tree. |
 | `timeout(seconds)` | Per-test timeout for artifact write/validate isolation checks (via `pytest-timeout`). |
 
 ## Fast lanes vs. the full gate

@@ -148,6 +148,7 @@ def test_figure_registry_json_matches_yaml(project_root: Path) -> None:
         assert all(claim["id"] for claim in record["claims"])
 
 
+@pytest.mark.requires_chain
 @pytest.mark.timeout(300)
 def test_figure_source_map_has_registry_parity_and_data_backing(project_root: Path) -> None:
     from roadmap_tracks.integration_audit import (
@@ -543,6 +544,7 @@ def test_visualization_claim_wording_guard_rejects_cover_equality() -> None:
     assert _caption_claim_scope_ok("policy_posterior_grid", [{**claim, "id": "policy_posterior_grid_caption_claim"}])
 
 
+@pytest.mark.requires_chain
 def test_caption_claim_source_field_resolution(project_root: Path) -> None:
     # #1: a declared source_field must resolve to a present value in the artifact,
     # not merely be listed on the row. Covers the claim grammar: bare jsonpath,

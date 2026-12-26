@@ -5,9 +5,12 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import pytest
+
 from firstprinciples import precision_ledger as pl
 
 
+@pytest.mark.requires_chain
 def test_all_results_precise_and_controlled(project_root: Path) -> None:
     p = pl.build_payload(project_root)
     assert p["all_precise"] is True
@@ -22,6 +25,7 @@ def test_all_results_precise_and_controlled(project_root: Path) -> None:
         assert r["bites"] is True
 
 
+@pytest.mark.requires_chain
 def test_tolerances_are_tight_not_vacuous(project_root: Path) -> None:
     # Tier-aware tolerances with single-digit headroom (RedTeam: a 28x-loose tol is vacuous).
     p = pl.build_payload(project_root)
@@ -34,6 +38,7 @@ def test_tolerances_are_tight_not_vacuous(project_root: Path) -> None:
     assert worst * 100 > p["tier_tolerances"]["2"]  # not absurdly loose (< 100x headroom)
 
 
+@pytest.mark.requires_chain
 def test_a_degraded_residual_fails_precision(project_root: Path) -> None:
     # A Tier-1 identity residual just above its tolerance must fail (falsifiable).
     p = copy.deepcopy(pl.build_payload(project_root))
@@ -43,6 +48,7 @@ def test_a_degraded_residual_fails_precision(project_root: Path) -> None:
     assert any("all_precise" in i for i in issues)
 
 
+@pytest.mark.requires_chain
 def test_a_collapsed_control_margin_fails(project_root: Path) -> None:
     # A control whose margin falls below the threshold must fail (control no longer bites).
     p = copy.deepcopy(pl.build_payload(project_root))
@@ -51,6 +57,7 @@ def test_a_collapsed_control_margin_fails(project_root: Path) -> None:
     assert any("all_controlled" in i for i in issues)
 
 
+@pytest.mark.requires_chain
 def test_cross_read_catches_lying_residual_and_margin(project_root: Path) -> None:
     p = pl.build_payload(project_root)
     assert pl.validate_against_sources(project_root, p) == []

@@ -20,6 +20,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from gate_support import ensure_gate_artifacts
 from gates.output_checks import (
     _si_efe_rows_explained,
@@ -50,11 +52,13 @@ def _sheaf_issues(project_root: Path, mutate) -> list[str]:
 # --- Flag 1: si_invariants.json :: all_pass --------------------------------
 
 
+@pytest.mark.requires_chain
 def test_flag1_si_invariants_all_pass_honest_passes(project_root: Path) -> None:
     payload = json.loads((project_root / "output" / "reports" / "si_invariants.json").read_text(encoding="utf-8"))
     assert _si_invariants_all_pass_ok(payload) is True
 
 
+@pytest.mark.requires_chain
 def test_flag1_si_invariants_all_pass_lying_flag_dies(project_root: Path, tmp_path: Path) -> None:
     # Helper-level: a false invariant value cannot be hidden behind all_pass=True.
     liar = {"invariants": {"goal_reached": False, "belief_entropy_finite": True}, "all_pass": True}
@@ -75,6 +79,7 @@ def test_flag1_si_invariants_all_pass_lying_flag_dies(project_root: Path, tmp_pa
 # --- Flag 2: si_policy_comparison.json :: summary.all_efe_rows_explained ----
 
 
+@pytest.mark.requires_chain
 def test_flag2_efe_rows_explained_honest_passes(project_root: Path) -> None:
     comparison = json.loads(
         (project_root / "output" / "data" / "si_policy_comparison.json").read_text(encoding="utf-8")
@@ -84,6 +89,7 @@ def test_flag2_efe_rows_explained_honest_passes(project_root: Path) -> None:
     assert (comparison.get("summary") or {}).get("all_efe_rows_explained") is True
 
 
+@pytest.mark.requires_chain
 def test_flag2_efe_rows_explained_lying_flag_dies(project_root: Path) -> None:
     comparison = json.loads(
         (project_root / "output" / "data" / "si_policy_comparison.json").read_text(encoding="utf-8")
@@ -101,10 +107,12 @@ def test_flag2_efe_rows_explained_lying_flag_dies(project_root: Path) -> None:
 # --- Flag 3: toy_benchmark_matrix.json :: all_models_complete --------------
 
 
+@pytest.mark.requires_chain
 def test_flag3_models_complete_honest_passes(project_root: Path) -> None:
     assert validate_toy_sweep_artifacts(project_root.resolve()) == []
 
 
+@pytest.mark.requires_chain
 def test_flag3_models_complete_lying_flag_dies(project_root: Path, tmp_path: Path) -> None:
     proj = tmp_path / "proj"
     shutil.copytree(project_root / "output", proj / "output")
@@ -120,6 +128,7 @@ def test_flag3_models_complete_lying_flag_dies(project_root: Path, tmp_path: Pat
 # --- Flag 4: sheaf_section_status_matrix.json :: all_bound_fragments_present -
 
 
+@pytest.mark.requires_chain
 def test_flag4_bound_fragments_honest_passes(project_root: Path) -> None:
     assert _sheaf_issues(project_root, lambda _p: None) == []
 
@@ -168,6 +177,7 @@ def test_flag6_tracks_have_status_lying_flag_dies(project_root: Path) -> None:
 # --- Flag 7: sheaf_render_log.json :: all_events_ok -------------------------
 
 
+@pytest.mark.requires_chain
 def test_flag7_events_ok_honest_passes(project_root: Path) -> None:
     # render_log lives in the same payload set; the no-op mutation re-confirms green.
     assert _sheaf_issues(project_root, lambda _p: None) == []

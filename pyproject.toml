@@ -49,6 +49,7 @@ markers = [
     "render_slow: figure rendering, animation, rollout, or large-compose tests kept out of the daily edit loop",
     "mutates_artifacts: tests that temporarily mutate generated or tracked artifact files",
     "requires_pymdp: tests that import inferactively-pymdp",
+    "requires_chain: tests that read the outputs of `scripts/gate.py chain`; the fast lanes skip them until it has run",
     "timeout(seconds): per-test timeout for artifact write/validate isolation checks",
 ]
 

@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1168
+Total documented definitions: 1169
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -1687,29 +1687,30 @@ Total documented definitions: 1168
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 69 | `function` | `_python` | docstring | The interpreter running this gate, so every arm shares one environment. |
-| 74 | `function` | `_upstream` | docstring | Checkout selection and conformance support, imported only by the `gnn` arms. |
-| 84 | `function` | `lint_commands` | docstring | Static checks: ruff, then a byte-compile of the shipped trees. |
-| 92 | `function` | `fast_commands` | docstring | The tightest documented edit loop (no coverage, no slow lanes). |
-| 97 | `function` | `full_commands` | docstring | The release gate: whole suite under coverage with the 90% floor. |
-| 102 | `function` | `docs_commands` | docstring | Documentation checks: relative links, then the doc-contract tests. |
-| 110 | `function` | `negative_control_commands` | docstring | Record current observations before the release artifact chain reads them. |
-| 115 | `function` | `chain_commands` | docstring | The convergent artifact chain; `full` and `render` read its tree. |
-| 120 | `function` | `render_commands` | docstring | The canonical manuscript PDF render. |
-| 125 | `function` | `gnn_commands` | docstring | Conformance and parser tests, executed against the pinned checkout. |
-| 140 | `function` | `_git` | docstring | Run one Git command against a checkout, with stdin closed. |
-| 151 | `function` | `_pin_usable` | docstring | Whether a checkout supplies the pinned parser, interpreter, and commit. |
-| 163 | `function` | `_provision` | docstring | Fetch exactly the pinned release into `root` and install parser deps. |
-| 193 | `function` | `_read_bootstrap_pin` | docstring | Read the pin fields the arm needs before a pinned environment exists. |
-| 222 | `function` | `ensure_gnn_checkout` | docstring | Select the pinned upstream checkout, provisioning it when nothing usable exists. |
-| 247 | `function` | `_report_pin` | docstring | Print the resolved pin and, under GitHub Actions, add it to the summary. |
-| 260 | `function` | `reader_command` | docstring | Run the producer's reader inside full pinned-source admission. |
-| 279 | `function` | `run_reader` | docstring | Run `gnn.importers` from the pinned revision, in the pinned environment. |
-| 309 | `function` | `run_commands` | docstring | Run one arm's commands in order, stopping at the first non-zero exit. |
-| 322 | `function` | `run_arm` | docstring | Dispatch one arm by name. |
-| 347 | `function` | `_display` | docstring | A command as a reader would type it: `python`, project-relative paths. |
-| 353 | `function` | `arm_table` | docstring | One documentation row per arm, listing the argv it runs. |
-| 373 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/gate.py:373`. |
+| 74 | `function` | `_python` | docstring | The interpreter running this gate, so every arm shares one environment. |
+| 79 | `function` | `_upstream` | docstring | Checkout selection and conformance support, imported only by the `gnn` arms. |
+| 89 | `function` | `lint_commands` | docstring | Static checks: ruff, then a byte-compile of the shipped trees. |
+| 97 | `function` | `fast_commands` | docstring | The tightest documented edit loop (no coverage, no slow lanes). |
+| 102 | `function` | `full_commands` | docstring | The release gate: whole suite under coverage with the 90% floor. |
+| 107 | `function` | `docs_commands` | docstring | Documentation checks: relative links, then the doc-contract tests. |
+| 115 | `function` | `negative_control_commands` | docstring | Record current observations before the release artifact chain reads them. |
+| 120 | `function` | `chain_commands` | docstring | The convergent artifact chain; `full` and `render` read its tree. |
+| 125 | `function` | `render_commands` | docstring | The canonical manuscript PDF render. |
+| 130 | `function` | `gnn_commands` | docstring | Conformance and parser tests, executed against the pinned checkout. |
+| 145 | `function` | `soak_commands` | docstring | Fail-closed validation of the local five-run test-isolation soak report. |
+| 159 | `function` | `_git` | docstring | Run one Git command against a checkout, with stdin closed. |
+| 170 | `function` | `_pin_usable` | docstring | Whether a checkout supplies the pinned parser, interpreter, and commit. |
+| 182 | `function` | `_provision` | docstring | Fetch exactly the pinned release into `root` and install parser deps. |
+| 212 | `function` | `_read_bootstrap_pin` | docstring | Read the pin fields the arm needs before a pinned environment exists. |
+| 241 | `function` | `ensure_gnn_checkout` | docstring | Select the pinned upstream checkout, provisioning it when nothing usable exists. |
+| 266 | `function` | `_report_pin` | docstring | Print the resolved pin and, under GitHub Actions, add it to the summary. |
+| 279 | `function` | `reader_command` | docstring | Run the producer's reader inside full pinned-source admission. |
+| 298 | `function` | `run_reader` | docstring | Run `gnn.importers` from the pinned revision, in the pinned environment. |
+| 328 | `function` | `run_commands` | docstring | Run one arm's commands in order, stopping at the first non-zero exit. |
+| 341 | `function` | `run_arm` | docstring | Dispatch one arm by name. |
+| 367 | `function` | `_display` | docstring | A command as a reader would type it: `python`, project-relative paths. |
+| 373 | `function` | `arm_table` | docstring | One documentation row per arm, listing the argv it runs. |
+| 394 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/gate.py:394`. |
 
 ## `scripts/generate_figures.py`
 
@@ -1825,8 +1826,8 @@ Total documented definitions: 1168
 | 106 | `function` | `build_report` | docstring | Build the durable JSON report from per-run rows. |
 | 145 | `function` | `write_report` | docstring | Write the current transcript so red or interrupted soaks keep evidence. |
 | 153 | `function` | `validate_report_payload` | docstring | Fail-closed validation for persisted soak evidence. |
-| 274 | `function` | `_run_once` | inventory fallback | Inventory fallback for function `_run_once` defined at `scripts/run_test_isolation_soak.py:274`. |
-| 325 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/run_test_isolation_soak.py:325`. |
+| 276 | `function` | `_run_once` | inventory fallback | Inventory fallback for function `_run_once` defined at `scripts/run_test_isolation_soak.py:276`. |
+| 327 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/run_test_isolation_soak.py:327`. |
 
 ## `scripts/run_tests_chunked.py`
 

@@ -407,6 +407,7 @@ def test_validate_outputs_rejects_missing_grid_cell(project_root: Path) -> None:
 # --- AI-ANIMATION-HASH-2: per-frame hash + duplicate-frame guard ---------------
 
 
+@pytest.mark.requires_chain
 def test_animation_frame_deltas_carries_per_frame_hash_and_metadata(project_root: Path) -> None:
     """Write-path: the builder emits a passing artifact with per-frame hash + metadata."""
     from visualizations.animation import build_animation_frame_deltas, validate_animation_frame_deltas
@@ -457,6 +458,7 @@ def test_validate_outputs_rejects_duplicate_animation_frame_hash(project_root: P
 # --- AI-PYMDP-RUNTIME-3: categorized inference/fallback rows --------------------
 
 
+@pytest.mark.requires_chain
 def test_runtime_diagnostics_emit_categorized_inference_rows(project_root: Path) -> None:
     """Write-path: build_runtime_diagnostics fans records into explained categorized rows."""
     import json as _json
@@ -534,6 +536,7 @@ def test_validate_outputs_rejects_unknown_runtime_category(project_root: Path) -
 # --- AI-GNN-SHAPE-3: per-variable round-trip check -----------------------------
 
 
+@pytest.mark.requires_chain
 def test_gnn_lint_report_carries_round_trip_field(project_root: Path) -> None:
     """Write-path: build_gnn_lint_report emits a passing per-variable round-trip field."""
     from roadmap_tracks.formal_interop import (

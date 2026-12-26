@@ -118,6 +118,7 @@ def test_token_provenance_production_gate_fails_on_phantom_provenance_key(tmp_pa
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_evidence_field_index_builder_links_jsonpath_and_restriction(project_root: Path) -> None:
     """Write-path: every evidence row carries a JSONPath edge and a semantic restriction."""
     from roadmap_tracks.sheaf_tracks_reports import build_evidence_field_index
@@ -132,6 +133,7 @@ def test_evidence_field_index_builder_links_jsonpath_and_restriction(project_roo
         assert row["semantic_restriction"]
 
 
+@pytest.mark.requires_chain
 def test_evidence_field_index_validator_catches_missing_jsonpath_edge(project_root: Path) -> None:
     """Co-actor-immune: a present field with no JSONPath edge fails the gate.
 
@@ -192,6 +194,7 @@ def test_evidence_field_index_production_gate_fails_on_stripped_jsonpath(tmp_pat
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_artifact_provenance_builder_emits_field_level_lineage(project_root: Path) -> None:
     """Write-path: per-field lineage rows carry hash/producer/seed/source_commit."""
     from roadmap_tracks.sheaf_tracks_builders import build_artifact_provenance
@@ -247,6 +250,7 @@ def test_artifact_provenance_production_gate_fails_on_field_hash_drift(tmp_path:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_dependency_graph_builder_emits_field_level_jsonpath_edges(project_root: Path) -> None:
     """Write-path: field-level JSONPath edges and a re-derivable count are emitted."""
     from roadmap_tracks.sheaf_tracks_reports import build_validation_dependency_graph
@@ -296,6 +300,7 @@ def test_dependency_graph_production_gate_fails_on_deleted_field_edge(tmp_path: 
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_ontology_profile_builder_covers_graph_world_and_benchmarks(project_root: Path) -> None:
     """Write-path: graph-world and toy benchmark rows are first-class profile rows."""
     from roadmap_tracks.formal_interop import build_ontology_profile_matrix
@@ -393,6 +398,7 @@ def test_ontology_profile_production_gate_fails_on_duplicate_mapping_count(tmp_p
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_cross_track_symbol_builder_emits_required_domains(project_root: Path) -> None:
     """Write-path: cross-track symbol table spans the required symbol domains."""
     from roadmap_tracks.integration_audit_builders import build_cross_track_symbol_table
@@ -495,6 +501,7 @@ def test_cross_track_symbol_production_gate_fails_on_inconsistent_lean_domain(tm
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.requires_chain
 def test_semantic_certificate_emits_typed_proof_obligations(project_root: Path) -> None:
     """Write-path: the saved semantic certificate has typed proof-obligation classes."""
     from manuscript.sheaf.semantic import _with_proof_obligations, build_semantic_gluing_certificate
