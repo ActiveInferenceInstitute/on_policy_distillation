@@ -24,9 +24,16 @@ it at a shared checkout or a directory containing work to preserve.
 The gate refuses package overrides, linked dependencies, unexpected
 configuration bytes, changes to tracked files and untracked source files.
 It copies only verified tracked regular files into a disposable build
-directory and supplies those private paths to the installed Lake. It
-excludes existing Git stores and build caches. Allow space and time for
-a fresh source build. Keep the main Lake package independent.
+directory and supplies those private paths to the installed Lake. The
+locked Batteries revision has one documentation alias, `docs/README.md`.
+The gate checks its Git mode and blob ID and requires the exact link text
+`../README.md`. It skips the alias without following or copying it and
+verifies the root `README.md` like any other regular file. All other tracked
+links fail preparation.
+
+The gate sets `LEAN_NUM_THREADS=4` for the private Lake process.
+The build excludes existing Git stores and build caches. Allow space and
+time for a fresh source build. Keep the main Lake package independent.
 
 From the repository root, run the [normal artifact chain](../../docs/development/gate.md)
 to generate `output/data/parameter_sweep.csv` and

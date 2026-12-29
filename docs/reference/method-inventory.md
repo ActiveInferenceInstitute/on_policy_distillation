@@ -569,11 +569,11 @@ Total documented definitions: 1200
 | 195 | `function` | `_check_identity` | docstring | Require the locked commit and origin and a clean index and working tree. |
 | 201 | `function` | `_check_preparation` | docstring | Inspect all nine repositories before Lake can materialize any dependency. |
 | 217 | `function` | `_copy_tracked_sources` | docstring | Copy only regular, byte-verified Git blobs, never a checkout or its caches. |
-| 245 | `function` | `_lake` | docstring | Run only the installed pinned Lake in the private source snapshot. |
-| 271 | `function` | `_lake_output` | docstring | Retain both diagnostic streams in full until the CLI formats a failure. |
-| 279 | `function` | `_snapshot` | docstring | Bind the original lock to private path dependencies with no shared Git stores. |
-| 306 | `function` | `_qualify_snapshot` | docstring | Build and audit the theorem, requiring the specific rejected mutation. |
-| 328 | `function` | `qualify_real_identity` | docstring | Issue a receipt only after the build, statement, axiom, mutation and numerical checks pass. |
+| 260 | `function` | `_lake` | docstring | Run only the installed pinned Lake in the private source snapshot. |
+| 287 | `function` | `_lake_output` | docstring | Retain both diagnostic streams in full until the CLI formats a failure. |
+| 295 | `function` | `_snapshot` | docstring | Bind the original lock to private path dependencies with no shared Git stores. |
+| 322 | `function` | `_qualify_snapshot` | docstring | Build and audit the theorem, requiring the specific rejected mutation. |
+| 344 | `function` | `qualify_real_identity` | docstring | Issue a receipt only after the build, statement, axiom, mutation and numerical checks pass. |
 
 ## `src/manuscript/hydrate.py`
 

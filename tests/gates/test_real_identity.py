@@ -112,6 +112,75 @@ def test_private_build_copies_only_verified_source_bytes(tmp_path: Path) -> None
     assert not (tmp_path / "other").exists()
 
 
+_BATTERIES_LINK = "120000 blob 32d46ee883b58d6a383eed06eb98f33aa6530ded\tdocs/README.md\0"
+
+
+@pytest.fixture
+def batteries_source(project_root: Path, tmp_path: Path) -> tuple[Path, str]:
+    lock = json.loads((project_root / "lean/RealIdentity/lake-manifest.json").read_bytes())
+    revision = next(entry["rev"] for entry in lock["packages"] if entry["name"] == "batteries")
+    source = tmp_path.resolve() / "batteries"
+    (source / "docs").mkdir(parents=True)
+    (source / "docs/README.md").symlink_to("../README.md")
+    return source, revision
+
+
+def test_batteries_skips_only_the_verified_alias(batteries_source: tuple[Path, str], tmp_path: Path) -> None:
+    source, revision = batteries_source
+    target = tmp_path / "private"
+    readme = source / "README.md"
+    readme.write_bytes(b"root readme\n")
+    oid = hashlib.sha1(b"blob 12\0root readme\n").hexdigest()
+    tree = _BATTERIES_LINK + f"100644 blob {oid}\tREADME.md\0"
+    real_identity._copy_tracked_sources(source, target, tree, revision=revision)
+    assert list(target.iterdir()) == [target / "README.md"]
+    assert (target / "README.md").read_bytes() == readme.read_bytes()
+    assert (source / "docs/README.md").is_symlink()
+    readme.write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="modified source"):
+        real_identity._copy_tracked_sources(source, tmp_path / "other", tree, revision=revision)
+
+
+@pytest.mark.parametrize("damage", ["normalized", "outside", "loop", "regular", "missing", "linked_parent"])
+def test_batteries_requires_exact_link_on_disk(batteries_source: tuple[Path, str], tmp_path: Path, damage: str) -> None:
+    source, revision = batteries_source
+    link = source / "docs/README.md"
+    if damage == "linked_parent":
+        link.parent.rename(source / "other")
+        link.parent.symlink_to("other", target_is_directory=True)
+    else:
+        link.unlink()
+        if damage == "regular":
+            link.write_bytes(b"../README.md")
+        elif damage != "missing":
+            link.symlink_to({"normalized": ".././README.md", "outside": "../../README.md", "loop": "README.md"}[damage])
+    with pytest.raises(ValueError, match="unexpected Batteries documentation link"):
+        real_identity._copy_tracked_sources(source, tmp_path / "private", _BATTERIES_LINK, revision=revision)
+    assert not (tmp_path / "private").exists()
+
+
+def test_batteries_link_requires_exact_tree_and_pin(batteries_source: tuple[Path, str], tmp_path: Path) -> None:
+    source, revision = batteries_source
+    target = tmp_path / "private"
+    (source / "docs/Other.md").symlink_to("../README.md")
+    for tree in (
+        _BATTERIES_LINK.replace("32d46ee8", "00000000"),
+        _BATTERIES_LINK.replace("120000", "100644"),
+        _BATTERIES_LINK.replace("blob", "tree"),
+        _BATTERIES_LINK.replace("docs/", "docs/./"),
+        _BATTERIES_LINK + _BATTERIES_LINK.replace("README.md", "Other.md"),
+    ):
+        with pytest.raises(ValueError, match="unsupported or linked source|unexpected Batteries documentation link"):
+            real_identity._copy_tracked_sources(source, target, tree, revision=revision)
+    for wrong_revision in (None, "0" * 40):
+        with pytest.raises(ValueError, match="unsupported or linked source"):
+            real_identity._copy_tracked_sources(source, target, _BATTERIES_LINK, revision=wrong_revision)
+    other = source.rename(source.with_name("mathlib"))
+    with pytest.raises(ValueError, match="unsupported or linked source"):
+        real_identity._copy_tracked_sources(other, target, _BATTERIES_LINK, revision=revision)
+    assert not target.exists()
+
+
 @pytest.mark.parametrize("name", ["coupling.py", "joint_dist.py"])
 def test_joint_implementation_is_bound_to_receipt(tmp_path: Path, name: str) -> None:
     for relative in real_identity._INPUTS:

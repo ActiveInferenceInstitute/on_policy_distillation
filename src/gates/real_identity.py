@@ -214,7 +214,7 @@ def _check_preparation(package: Path) -> list[dict]:
     return entries
 
 
-def _copy_tracked_sources(directory: Path, destination: Path, tree: str) -> None:
+def _copy_tracked_sources(directory: Path, destination: Path, tree: str, *, revision: str | None = None) -> None:
     """Copy only regular, byte-verified Git blobs, never a checkout or its caches."""
     if not tree or not tree.endswith("\0"):
         raise ValueError(f"empty or truncated source tree for {directory.name}")
@@ -225,6 +225,21 @@ def _copy_tracked_sources(directory: Path, destination: Path, tree: str) -> None
         if relative.is_absolute() or ".." in relative.parts or ".git" in relative.parts or ".lake" in relative.parts:
             raise ValueError("unexpected source path in locked dependency")
         source = directory / relative
+        # WHY: This Batteries revision has one documentation alias. Check its raw
+        # link text without resolving it. The root README is verified separately.
+        if (
+            directory.name == "batteries"
+            and revision == "66e469188fe07963e5cf666c7d4433f45b8131c5"
+            and name == "docs/README.md"
+        ):
+            if (
+                metadata != "120000 blob 32d46ee883b58d6a383eed06eb98f33aa6530ded"
+                or any(parent.is_symlink() for parent in reversed(source.parents))
+                or not source.is_symlink()
+                or os.readlink(source) != "../README.md"
+            ):
+                raise ValueError("unexpected Batteries documentation link")
+            continue
         if kind != "blob" or mode not in ("100644", "100755") or source.resolve() != source:
             raise ValueError(f"unsupported or linked source in {directory.name}")
         actual = source.stat().st_mode
@@ -257,6 +272,7 @@ def _lake(package: Path, *args: str, source: str | None = None) -> str:
             "HOME": str(package),
             "TMPDIR": str(package),
             "LAKE_CACHE_DIR": "",
+            "LEAN_NUM_THREADS": "4",
             "GIT_ALLOW_PROTOCOL": "",
             "GIT_CEILING_DIRECTORIES": str(package.parent),
         },
@@ -292,7 +308,7 @@ def _snapshot(package: Path, work: Path, entries: list[dict], inputs: dict[str, 
         relative = Path(".lake/packages") / entry["name"]
         directory = package / relative
         tree = _git(directory, "ls-tree", "-rz", "--full-tree", entry["rev"])
-        _copy_tracked_sources(directory, work / relative, tree)
+        _copy_tracked_sources(directory, work / relative, tree, revision=entry["rev"])
         if not (work / relative / entry["configFile"]).is_file():
             raise ValueError(f"missing locked configuration for {entry['name']}")
         fields = {k: entry[k] for k in ("name", "scope", "inherited", "configFile", "manifestFile")}
