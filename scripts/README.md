@@ -49,6 +49,8 @@ Thin orchestrators that import from `../src/` and handle I/O only.
   `--shuffle-seed N` shuffles file order deterministically (same seed = same
   order) for isolation soaks; a red shuffled run is a finding to report,
   never a seed to re-roll.
+- `check_real_identity.py` — qualify the [optional Mathlib candidate](../lean/RealIdentity/README.md)
+  against existing analytical artifacts via `scripts/gate.py real-identity`.
 - `run_test_isolation_soak.py` — run repeated deterministic shuffled
   `run_tests_chunked.py` passes and write
   `output/reports/test_isolation_soak.json`. The default is the

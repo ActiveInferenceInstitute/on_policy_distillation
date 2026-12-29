@@ -18,8 +18,8 @@ def _load_summary(root: Path) -> dict[str, Any]:
     path = root / "output" / "data" / "si_tmaze_summary.json"
     if not path.exists():
         return {}
-    summary: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return summary
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    return summary if isinstance(summary, dict) else {}
 
 
 def _load_trace(root: Path) -> list[dict[str, Any]]:
@@ -34,8 +34,11 @@ def _load_matrices(root: Path) -> dict[str, Any]:
     path = root / "output" / "data" / "si_tmaze_model_matrices.json"
     if not path.exists():
         return {}
-    matrices: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return matrices
+    try:
+        matrices = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return {}
+    return matrices if isinstance(matrices, dict) else {}
 
 
 def inv_belief_entropy_finite(root: Path) -> bool:
@@ -47,11 +50,21 @@ def inv_belief_entropy_finite(root: Path) -> bool:
 
 def inv_actions_length_matches_steps(root: Path) -> bool:
     """Check the summary's action list length equals rollout_timestep_count equals steps + 1."""
-    summary = _load_summary(root)
-    steps = int(summary.get("steps", 0))
-    actions = summary.get("actions") or []
-    rollout_count = int(summary.get("rollout_timestep_count", steps + 1))
-    return steps >= 1 and len(actions) == rollout_count == steps + 1
+    return actions_length_matches_steps(_load_summary(root))
+
+
+def actions_length_matches_steps(summary: dict[str, Any]) -> bool:
+    """Require explicit, integral rollout counts and the matching action sequence."""
+    steps = summary.get("steps")
+    actions = summary.get("actions")
+    count = summary.get("rollout_timestep_count")
+    return (
+        type(steps) is int
+        and steps >= 1
+        and type(count) is int
+        and isinstance(actions, list)
+        and len(actions) == count == steps + 1
+    )
 
 
 def inv_observations_in_obs_space(root: Path) -> bool:
@@ -66,10 +79,15 @@ def inv_observations_in_obs_space(root: Path) -> bool:
 
 def inv_policy_len_matches_config(root: Path) -> bool:
     """Check the summary's policy_len matches the policy_len recorded in its config block."""
-    summary = _load_summary(root)
-    config = summary.get("config") or {}
-    expected = int(config.get("policy_len", 1))
-    return int(summary.get("policy_len", expected)) == expected
+    return policy_len_matches_config(_load_summary(root))
+
+
+def policy_len_matches_config(summary: dict[str, Any]) -> bool:
+    """Require both the measured and configured positive policy lengths."""
+    config = summary.get("config")
+    actual = summary.get("policy_len")
+    expected = config.get("policy_len") if isinstance(config, dict) else None
+    return type(actual) is int and type(expected) is int and actual == expected and actual > 0
 
 
 def inv_goal_reached(root: Path) -> bool:
@@ -85,7 +103,8 @@ def inv_trace_step_count_matches_summary(root: Path) -> bool:
     """Check the si_tmaze_trace.json step count equals the summary's rollout_timestep_count."""
     summary = _load_summary(root)
     trace = _load_trace(root)
-    return len(trace) == int(summary.get("rollout_timestep_count", 0))
+    count = summary.get("rollout_timestep_count")
+    return type(count) is int and count > 0 and len(trace) == count
 
 
 def inv_si_tree_available(root: Path) -> bool:
@@ -105,13 +124,34 @@ def inv_q_pi_rows_normalized(root: Path) -> bool:
 
 def inv_model_matrices_full_tmaze(root: Path) -> bool:
     """Check si_tmaze_model_matrices.json has the v1 schema, full T-maze A/B shapes, and all normalization checks passing."""
-    matrices = _load_matrices(root)
-    return (
-        matrices.get("schema") == "template_active_inference.si_tmaze_model_matrices.v1"
-        and matrices.get("A_shapes") == [[5, 5], [3, 5, 2], [3, 5, 2]]
-        and matrices.get("B_shapes") == [[5, 5, 5], [2, 2, 1]]
-        and all(check.get("normalized") is True for check in matrices.get("normalization_checks") or [])
-    )
+    return model_matrices_full_tmaze(_load_matrices(root))
+
+
+def model_matrices_full_tmaze(matrices: dict[str, Any]) -> bool:
+    """Validate one normalization row for every full-TMaze likelihood, transition and prior."""
+    shapes = {"A": [[5, 5], [3, 5, 2], [3, 5, 2]], "B": [[5, 5, 5], [2, 2, 1]], "D": [[5], [2]]}
+    deps = matrices.get("dependencies")
+    rows = matrices.get("normalization_checks")
+    if (
+        matrices.get("schema") != "template_active_inference.si_tmaze_model_matrices.v1"
+        or any(matrices.get(f"{name}_shapes") != factors for name, factors in shapes.items())
+        or not isinstance(deps, dict)
+        or deps.get("A") != [[0], [0, 1], [0, 1]]
+        or deps.get("B") != [[0], [1]]
+        or not isinstance(rows, list)
+    ):
+        return False
+    expected = {f"{name}[{i}]": shape for name, factors in shapes.items() for i, shape in enumerate(factors)}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("normalized") is not True:
+            return False
+        name = row.get("matrix")
+        if not isinstance(name, str) or name not in expected or row.get("shape") != expected.pop(name):
+            return False
+        low, high = row.get("axis0_sum_min"), row.get("axis0_sum_max")
+        if type(low) not in (int, float) or type(high) not in (int, float) or not 1 - 1e-6 <= low <= high <= 1 + 1e-6:
+            return False
+    return not expected
 
 
 SIMULATION_INVARIANTS: dict[str, InvariantFn] = {

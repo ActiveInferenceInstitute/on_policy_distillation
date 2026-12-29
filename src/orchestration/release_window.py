@@ -64,6 +64,18 @@ def _elapsed(start, end):
     return (end - start).total_seconds() if start and end and start <= end else None
 
 
+def _step_timing(step, start, end):
+    """Keep starts within the job and time only completions within the observed window."""
+    if step.get("conclusion") == "skipped":
+        return None
+    left = _stamp(step.get("started_at"))
+    if _elapsed(start, left) is None or (end is not None and _elapsed(left, end) is None):
+        return None
+    right = _stamp(step.get("completed_at"))
+    seconds = _elapsed(left, right) if end is None or _elapsed(right, end) is not None else None
+    return left, right, seconds
+
+
 def _timings(job, order, attempt_created):
     """Measure queue time from job creation, bounded by the matching attempt."""
     start, end = _stamp(job.get("started_at")), _stamp(job.get("completed_at"))
@@ -80,13 +92,15 @@ def _timings(job, order, attempt_created):
         if not command.startswith(PREFIX):
             continue
         arm = command[len(PREFIX) :]
-        left, right = _stamp(step.get("started_at")), _stamp(step.get("completed_at"))
-        seconds = _elapsed(left, right)
+        timing = _step_timing(step, start, end)
+        if timing is None:
+            valid = False
+            continue
+        left, right, seconds = timing
         if not names:
             setup = _elapsed(start, left)
         valid &= (
             _elapsed(previous, left) is not None
-            and _elapsed(right, end) is not None
             and seconds is not None
             and step.get("status") == "completed"
             and step["conclusion"] == "success"
@@ -104,6 +118,30 @@ def _timings(job, order, attempt_created):
         "other_s": total - setup - sum(durations.values()) if valid else None,
         "dominant_arm": max(durations, key=durations.get, default=None),
         "complete_timing": valid,
+    }
+
+
+def _interrupted_steps(job, order):
+    """Locate setup or gate bottlenecks without estimating a missing end time."""
+    start, end = _stamp(job["started_at"]), _stamp(job.get("completed_at"))
+    timed = []
+    started = []
+    for step in job["steps"]:
+        timing = _step_timing(step, start, end)
+        if timing is None:
+            continue
+        left, _, seconds = timing
+        command = step["name"].removeprefix("Run ")
+        arm = next((arm for arm in order if command == PREFIX + arm), None)
+        detail = {"number": step.get("number"), "arm": arm, "duration_s": seconds}
+        # GitHub timestamps have second resolution. Use the API order for ties.
+        number = detail["number"]
+        started.append(((left, number if type(number) is int else 0), detail))
+        if seconds is not None:
+            timed.append(detail)
+    return {
+        "last_started_step": max(started, key=lambda pair: pair[0])[1] if started else None,
+        "longest_timed_step": max(timed, key=lambda step: step["duration_s"], default=None),
     }
 
 
@@ -242,6 +280,8 @@ def _attempt(folder, run, attempt, spec, order, setup, digest):
     row["state"] = "incomplete"
     if all(x["status"] == "completed" and x["conclusion"] == "success" for x in (attempt, job)):
         row["state"] = "observed" if row["complete_timing"] and row["environment"] else "missing_evidence"
+    else:
+        row.update(_interrupted_steps(job, order))
     return row
 
 

@@ -143,7 +143,15 @@ A diagnostic soak may stop red or partial; it is still useful if it preserves
 the seed, failed chunk ids, failed test names, and bounded failure tail. A
 completion soak is stricter: validate the saved report with
 `--validate-report --require-complete`, which requires consecutive seeds,
-complete diagnostics for red rows, and `complete_soak: true`.
+complete diagnostics for red rows, and `complete_soak: true`. Completion
+requires at least five green runs even when a diagnostic run requests a
+smaller target. Each green row must contain a matching `TOTAL` line with
+positive test and chunk counts. Any totals in either diagnostic tail must
+agree with that row. Before replacing an existing report, the collector
+preserves it beside the output as `<filename>.<unique-id>.previous`. Each
+completed run publishes one atomic snapshot. If the transcript changes
+between runs, collection stops. Keep the host idle and run only one
+collector per output path. The validator cannot establish host load.
 
 ```bash
 .venv/bin/python scripts/run_test_isolation_soak.py \

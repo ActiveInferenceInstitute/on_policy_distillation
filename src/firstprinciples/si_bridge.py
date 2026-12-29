@@ -33,6 +33,7 @@ EFE/entropy definitions). Reads committed artifacts only; runs no pymdp.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +47,7 @@ SCHEMA = "firstprinciples.si_bridge_demo.v1"
 _TRACE = ("output", "data", "si_tmaze_trace.json")
 _SUMMARY = ("output", "data", "si_tmaze_summary.json")
 _ARM_LOCATIONS = {"left_arm", "right_arm"}
+_LOCATIONS = _ARM_LOCATIONS | {"center", "middle", "cue_location"}
 _MATCH_TOL = 1e-6
 _MISMATCH_MARGIN = 1e-2
 
@@ -58,29 +60,113 @@ __all__ = [
 ]
 
 
-def analytical_entropy_trajectory(cue_obs: list[int], outcome_obs: list[int], validity: float) -> list[float]:
-    """Running-Bayesian belief-entropy trajectory over the reward-location latent.
+_DETERMINISTIC_OUTCOMES = {"reward_probability": 1.0, "punishment_probability": 1.0, "dependent_outcomes": True}
 
-    Flat prior gives ``H = ln 2``; a cue observation (cue_left / cue_right)
-    sharpens the posterior to ``H([v, 1-v])``; a reward outcome resolves the
-    latent, so ``H -> 0``. Reuses the shared :func:`shannon_entropy`; the one-hot
-    direction after resolution is irrelevant to the entropy. The closed-form
-    prediction of the pymdp SI agent's belief entropy at every step.
+
+def _number(value: object) -> float:
+    """Read a finite numeric observation without coercing strings or booleans."""
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("expected a finite number")
+    return float(value)
+
+
+def _requires_monotone(cues: list[int], outcomes: list[int], model: dict) -> bool:
+    """Only the canonical single cue followed by a resolving arm guarantees a drop."""
+    deterministic = model["reward_probability"] == 1 and (
+        model["dependent_outcomes"] or model["punishment_probability"] == 1
+    )
+    return deterministic and sum(bool(cue) for cue in cues) == 1 and any(outcomes)
+
+
+def analytical_entropy_trajectory(
+    cue_obs: list[int],
+    outcome_obs: list[int],
+    validity: float,
+    locations: list[str] | None = None,
+    *,
+    environment: dict | None = None,
+) -> list[float]:
+    """Predict reward-location entropy from the observed cues and arm outcomes.
+
+    The original three-argument form assumes deterministic outcomes. Either
+    reward or punishment then resolves the latent, even without the arm name.
+    With locations, condition on the full TMaze outcome likelihood, including
+    noisy outcomes when configured in the summary's environment.
     """
-    v = float(validity)
+    return _trajectory(cue_obs, outcome_obs, validity, locations, environment)
+
+
+def _trajectory(
+    cue_obs: list[int],
+    outcome_obs: list[int],
+    validity: float,
+    locations: list[str] | None,
+    environment: dict | None,
+    *,
+    counterfactual: bool = False,
+) -> list[float]:
+    """Apply pymdp's binary cue and arm likelihoods to a flat prior."""
+    env = _DETERMINISTIC_OUTCOMES if environment is None else environment
+    v = _number(validity)
+    reward = _number(env["reward_probability"])
+    punishment = _number(env["punishment_probability"])
+    dependent = env["dependent_outcomes"]
+    if not isinstance(dependent, bool) or not all(0 <= p <= 1 for p in (v, reward, punishment)):
+        raise ValueError("invalid TMaze probabilities or dependent_outcomes flag")
+    if locations is None and (reward != 1 or punishment != 1):
+        raise ValueError("noisy arm outcomes require locations")
+    if locations is not None and len(locations) != len(cue_obs):
+        raise ValueError("locations and observations must have the same length")
+    # A[1] rows are no outcome, reward, punishment. Each pair gives the
+    # likelihood when the visited arm is correct vs. incorrect.
+    if dependent:
+        arm_likelihoods = ((0.0, 0.0), (reward, 1 - reward), (1 - reward, reward))
+    else:
+        arm_likelihoods = ((1 - reward, 1 - punishment), (reward, 0.0), (0.0, punishment))
     post = np.array([0.5, 0.5], dtype=np.float64)
     traj: list[float] = []
-    for cue, outcome in zip(cue_obs, outcome_obs, strict=True):
-        if cue == 1:  # cue_left
-            post = post * np.array([v, 1.0 - v])
-            post = post / post.sum()
-        elif cue == 2:  # cue_right
-            post = post * np.array([1.0 - v, v])
-            post = post / post.sum()
-        if outcome == 1:  # reward resolves the latent
-            post = np.array([1.0, 0.0])
+    resolved = False
+    for i, (cue, outcome) in enumerate(zip(cue_obs, outcome_obs, strict=True)):
+        if type(cue) is not int or type(outcome) is not int or cue not in (0, 1, 2) or outcome not in (0, 1, 2):
+            raise ValueError("unknown TMaze observation")
+        if locations is None:
+            if cue and outcome:
+                raise ValueError("a TMaze cue and arm outcome cannot occur together")
+            resolved = resolved or outcome != 0
+            if resolved:
+                traj.append(0.0)
+                continue
+        else:
+            location = locations[i]
+            if not isinstance(location, str) or location not in _LOCATIONS:
+                raise ValueError("unknown TMaze location")
+            if bool(cue) != (location == "cue_location"):
+                raise ValueError("TMaze cue must occur exactly at cue_location")
+            if location in _ARM_LOCATIONS:
+                pair = arm_likelihoods[outcome]
+                post *= pair if location == "left_arm" else pair[::-1]
+            elif outcome:
+                raise ValueError("arm outcome outside an arm")
+        if cue:
+            post *= (v, 1 - v) if cue == 1 else (1 - v, v)
+        mass = float(post.sum())
+        if mass == 0:
+            # A perfect cue can contradict a later realized punishment. Only
+            # the prefix before that impossible observation has a posterior.
+            if counterfactual:
+                break
+            raise ValueError("TMaze observation has zero probability given the previous observations")
+        post /= mass
         traj.append(float(shannon_entropy(post)))
     return traj
+
+
+def _perfect_cue_error(
+    cues: list[int], outcomes: list[int], locations: list[str], environment: dict, measured: list[float]
+) -> float:
+    """Maximum error on the defined prefix of the perfect-cue control."""
+    control = _trajectory(cues, outcomes, 1.0, locations, environment, counterfactual=True)
+    return max((abs(value - measured[i]) for i, value in enumerate(control)), default=0.0)
 
 
 def _load(root: Path, parts: tuple[str, ...]) -> dict:
@@ -105,14 +191,18 @@ def build_payload(root: Path | None = None) -> dict[str, object]:
     trace = _load(base, _TRACE)
     summary = _load(base, _SUMMARY)
     steps = trace.get("steps") or []
+    if not steps:
+        raise ValueError("empty TMaze trace")
 
-    cue_validity = float(summary["config"]["environment"]["cue_validity"])
+    environment = summary["config"]["environment"]
+    cue_validity = _number(environment["cue_validity"])
+    outcomes = {key: environment.get(key, default) for key, default in _DETERMINISTIC_OUTCOMES.items()}
     locations = [s["observation_names_by_modality"]["location"] for s in steps]
-    belief_entropy = [float(s["belief_entropy"]) for s in steps]
+    belief_entropy = [_number(s["belief_entropy"]) for s in steps]
 
     cue_step = next((i for i, loc in enumerate(locations) if loc == "cue_location"), None)
     first_arm_step = next((i for i, loc in enumerate(locations) if loc in _ARM_LOCATIONS), None)
-    cue_before_arm = bool(cue_step is not None and (first_arm_step is None or cue_step < first_arm_step))
+    cue_before_arm = cue_step is not None and first_arm_step is not None and cue_step < first_arm_step
 
     post_cue_entropy = belief_entropy[cue_step] if cue_step is not None else float("nan")
     entropy_drop_at_cue = (
@@ -140,9 +230,11 @@ def build_payload(root: Path | None = None) -> dict[str, object]:
 
     # Per-step trajectory bridge: the closed-form running-Bayesian belief entropy
     # predicts the pymdp SI agent's belief entropy at EVERY step, not just post-cue.
-    cue_obs_by_step = [int(s["observations_by_modality"]["cue"]) for s in steps]
-    outcome_obs_by_step = [int(s["observations_by_modality"]["outcome"]) for s in steps]
-    analytical_traj = analytical_entropy_trajectory(cue_obs_by_step, outcome_obs_by_step, cue_validity)
+    cue_obs_by_step = [s["observations_by_modality"]["cue"] for s in steps]
+    outcome_obs_by_step = [s["observations_by_modality"]["outcome"] for s in steps]
+    analytical_traj = analytical_entropy_trajectory(
+        cue_obs_by_step, outcome_obs_by_step, cue_validity, locations, environment=outcomes
+    )
     per_step_abs_error = [abs(analytical_traj[i] - belief_entropy[i]) for i in range(len(steps))]
     max_trajectory_error_abs = max(per_step_abs_error) if per_step_abs_error else 0.0
     trajectory_match = bool(max_trajectory_error_abs < _MATCH_TOL)
@@ -154,18 +246,19 @@ def build_payload(root: Path | None = None) -> dict[str, object]:
     )
     # Controls along the WHOLE trajectory: wrong validity and shuffled observation
     # order must both break the match.
-    wrong_validity_traj = analytical_entropy_trajectory(cue_obs_by_step, outcome_obs_by_step, 1.0)
-    wrong_validity_trajectory_max_error = max(
-        (abs(wrong_validity_traj[i] - belief_entropy[i]) for i in range(len(steps))), default=0.0
+    wrong_validity_trajectory_max_error = _perfect_cue_error(
+        cue_obs_by_step, outcome_obs_by_step, locations, outcomes, belief_entropy
     )
     wrong_validity_breaks_trajectory = bool(wrong_validity_trajectory_max_error > _MISMATCH_MARGIN)
     rev_traj = analytical_entropy_trajectory(
-        list(reversed(cue_obs_by_step)), list(reversed(outcome_obs_by_step)), cue_validity
+        cue_obs_by_step[::-1], outcome_obs_by_step[::-1], cue_validity, locations[::-1], environment=outcomes
     )
     shuffled_order_breaks_trajectory = bool(
         max(abs(rev_traj[i] - belief_entropy[i]) for i in range(len(steps))) > _MISMATCH_MARGIN
     )
 
+    # A surprising noisy outcome can increase entropy on a realized path.
+    monotone_required = _requires_monotone(cue_obs_by_step, outcome_obs_by_step, outcomes)
     ok = bool(
         cue_before_arm
         and entropy_collapses_at_cue
@@ -174,14 +267,14 @@ def build_payload(root: Path | None = None) -> dict[str, object]:
         and blinded_control_bites
         and match_is_validity_specific
         and trajectory_match
-        and monotone_collapse_measured
-        and monotone_collapse_predicted
+        and (not monotone_required or (monotone_collapse_measured and monotone_collapse_predicted))
         and wrong_validity_breaks_trajectory
         and shuffled_order_breaks_trajectory
     )
     return {
         "schema": SCHEMA,
         "cue_validity": cue_validity,
+        **({"outcome_model": outcomes} if outcomes != _DETERMINISTIC_OUTCOMES else {}),
         "realized_location_sequence": locations,
         "belief_entropy_by_step": belief_entropy,
         "cue_step": cue_step,
@@ -214,55 +307,104 @@ def build_payload(root: Path | None = None) -> dict[str, object]:
 
 def validate_payload(payload: dict[str, object]) -> list[str]:
     """Re-derive the bridge verdict from the stored trace-derived rows."""
-    issues: list[str] = []
     if not isinstance(payload, dict) or payload.get("schema") != SCHEMA:
-        issues.append("schema mismatch")
-    loc_raw = payload.get("realized_location_sequence")
-    ent_raw = payload.get("belief_entropy_by_step")
-    locations = list(loc_raw) if isinstance(loc_raw, list) else []
-    entropies = [float(x) for x in ent_raw] if isinstance(ent_raw, list) else []
-    cue_step = payload.get("cue_step")
+        return ["schema mismatch"]
+    locations = payload.get("realized_location_sequence")
+    measured = payload.get("belief_entropy_by_step")
+    cues = payload.get("cue_obs_by_step")
+    outcomes = payload.get("outcome_obs_by_step")
+    model = payload.get("outcome_model", _DETERMINISTIC_OUTCOMES)
+    if not isinstance(model, dict):
+        return ["malformed outcome model"]
+    if not all(isinstance(seq, list) and seq for seq in (locations, measured, cues, outcomes)):
+        return ["missing bridge observation sequence"]
+    if any(len(seq) != len(measured) for seq in (locations, cues, outcomes)):
+        return ["bridge observation sequences disagree in length"]
+
     try:
-        validity = float(payload["cue_validity"])  # type: ignore[arg-type]
-    except (KeyError, TypeError, ValueError) as exc:
-        return [*issues, f"malformed bridge payload: {exc}"]
-    if "cue_location" not in locations:
-        issues.append("no cue_location in realized sequence")
-    else:
-        re_cue = locations.index("cue_location")
-        re_arm = next((i for i, loc in enumerate(locations) if loc in _ARM_LOCATIONS), None)
-        if not (re_arm is None or re_cue < re_arm):
-            issues.append("cue does not precede arm (re-derived)")
-        if cue_step != re_cue:
-            issues.append("stored cue_step disagrees with re-derived")
-    # Quantitative match re-derived from the analytical side + the stored post-cue entropy.
-    if isinstance(cue_step, int) and 0 <= cue_step < len(entropies):
-        re_resid = analytical_residual_at_validity(validity)
-        if abs(re_resid - float(entropies[cue_step])) >= _MATCH_TOL:
-            issues.append("analytical residual does not match SI post-cue entropy (re-derived)")
-        # validity-specificity: wrong validities must NOT match
-        if abs(analytical_residual_at_validity(1.0) - float(entropies[cue_step])) <= _MISMATCH_MARGIN:
-            issues.append("match not validity-specific (v=1.0 also matches)")
+        validity = _number(payload["cue_validity"])
+        entropies = [_number(x) for x in measured]
+        predicted = analytical_entropy_trajectory(cues, outcomes, validity, locations, environment=model)
+        reverse = analytical_entropy_trajectory(
+            cues[::-1], outcomes[::-1], validity, locations[::-1], environment=model
+        )
+        wrong_error = _perfect_cue_error(cues, outcomes, locations, model, entropies)
+    except (KeyError, ValueError, TypeError, OverflowError) as exc:
+        return [f"invalid bridge trajectory: {exc}"]
 
-    # Re-derive the WHOLE entropy trajectory from the stored observation sequences
-    # (never trust the stored analytical_entropy_by_step vector).
-    cue_raw = payload.get("cue_obs_by_step")
-    out_raw = payload.get("outcome_obs_by_step")
-    cue_seq = [int(x) for x in cue_raw] if isinstance(cue_raw, list) else []
-    out_seq = [int(x) for x in out_raw] if isinstance(out_raw, list) else []
-    if not cue_seq or len(cue_seq) != len(entropies) or len(out_seq) != len(entropies):
-        issues.append("observation sequences missing or wrong length")
-    else:
-        re_traj = analytical_entropy_trajectory(cue_seq, out_seq, validity)
-        if max(abs(re_traj[i] - entropies[i]) for i in range(len(entropies))) >= _MATCH_TOL:
-            issues.append("analytical entropy trajectory does not match SI trajectory (re-derived)")
-        # wrong-validity control must break the whole-trajectory match
-        wrong = analytical_entropy_trajectory(cue_seq, out_seq, 1.0)
-        if max(abs(wrong[i] - entropies[i]) for i in range(len(entropies))) <= _MISMATCH_MARGIN:
-            issues.append("trajectory match not validity-specific (v=1.0 also matches)")
+    cue = next((i for i, loc in enumerate(locations) if loc == "cue_location"), None)
+    arm = next((i for i, loc in enumerate(locations) if loc in _ARM_LOCATIONS), None)
+    if cue is None or arm is None:
+        return ["the bridge requires both a cue and an arm visit"]
+    issues: list[str] = []
+    for name, index in (("cue_step", cue), ("first_arm_step", arm)):
+        if type(payload.get(name)) is not int or payload[name] != index:
+            issues.append(f"stored {name} disagrees with observed locations")
 
-    if bool(payload.get("ok")) != (not issues):
+    # Recompute every control from the raw observations and measured entropies.
+    # Check the stored predictions and errors against this independent reconstruction.
+    post_cue = entropies[cue]
+    drop = entropies[cue - 1] - post_cue if cue else 0.0
+    residual = analytical_residual_at_validity(validity)
+    blinded = analytical_residual_at_validity(0.5)
+    residual_error = abs(residual - post_cue)
+    errors = [abs(a - b) for a, b in zip(predicted, entropies, strict=True)]
+    max_error = max(errors)
+    for name, expected in (("analytical_entropy_by_step", predicted), ("per_step_abs_error", errors)):
+        stored = payload.get(name)
+        if not isinstance(stored, list) or len(stored) != len(expected):
+            issues.append(f"stored {name} must have one value per observation")
+            continue
+        try:
+            values = [_number(value) for value in stored]
+        except (ValueError, OverflowError):
+            issues.append(f"stored {name} must contain finite numbers")
+            continue
+        if any(value < 0 or abs(value - target) > 1e-12 for value, target in zip(values, expected, strict=True)):
+            issues.append(f"stored {name} disagrees with observations")
+
+    reverse_error = max(abs(a - b) for a, b in zip(reverse, entropies, strict=True))
+    controls = {
+        "cue_before_arm": cue < arm,
+        "entropy_collapses_at_cue": drop > 1e-3,
+        "quantitative_match": residual_error < _MATCH_TOL,
+        "efe_selects_cue_at_validity": efe_menu_selects_cue(validity),
+        "blinded_control_bites": not efe_menu_selects_cue(0.5) and blinded > residual + _MISMATCH_MARGIN,
+        "match_is_validity_specific": all(
+            abs(value - post_cue) > _MISMATCH_MARGIN for value in (blinded, analytical_residual_at_validity(1.0))
+        ),
+        "trajectory_match": max_error < _MATCH_TOL,
+        "wrong_validity_breaks_trajectory": wrong_error > _MISMATCH_MARGIN,
+        "shuffled_order_breaks_trajectory": reverse_error > _MISMATCH_MARGIN,
+    }
+    monotonicity = {
+        "monotone_collapse_measured": all(a >= b - 1e-9 for a, b in zip(entropies, entropies[1:])),
+        "monotone_collapse_predicted": all(a >= b - 1e-9 for a, b in zip(predicted, predicted[1:])),
+    }
+    for name, expected in {**controls, **monotonicity}.items():
+        if payload.get(name) is not expected:
+            issues.append(f"stored {name} disagrees with observations")
+    if _requires_monotone(cues, outcomes, model):
+        controls.update(monotonicity)
+    issues.extend(f"failed bridge control: {name}" for name, passed in controls.items() if not passed)
+    if payload.get("ok") is not all(controls.values()):
         issues.append("stored ok disagrees with re-derived verdict")
+
+    for name, expected in {
+        "post_cue_belief_entropy": post_cue,
+        "entropy_drop_at_cue": drop,
+        "analytical_residual_at_env_validity": residual,
+        "residual_entropy_match_abs": residual_error,
+        "blinded_efe_residual_margin": blinded - residual,
+        "wrong_validity_trajectory_max_error": wrong_error,
+        "max_trajectory_error_abs": max_error,
+    }.items():
+        try:
+            matches = math.isclose(_number(payload.get(name)), expected, rel_tol=0.0, abs_tol=1e-12)
+        except (ValueError, OverflowError):
+            matches = False
+        if not matches:
+            issues.append(f"stored {name} disagrees with observations")
     return issues
 
 

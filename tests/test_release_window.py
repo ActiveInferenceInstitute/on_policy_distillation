@@ -159,6 +159,67 @@ def test_timeout_retains_dominant_step_without_success_credit(tmp_path):
     assert row["dominant_arm"] == "full" and not result["first_five"]
 
 
+def test_timeout_distinguishes_unfinished_arm_from_measured_steps(tmp_path):
+    job, run, _ = fixture(tmp_path, 6)
+    job["conclusion"] = run["conclusion"] = "timed_out"
+    last = job["steps"][-1]
+    last.update(completed_at=None, conclusion="cancelled")
+    change_attempt(tmp_path, run)
+    save(tmp_path / "6-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][-1]
+    assert row["state"] == "incomplete"
+    assert row["last_started_step"] == {"arm": "full", "number": last["number"], "duration_s": None}
+    assert row["longest_timed_step"]["duration_s"] == 100
+    assert "full" not in row["arms_s"]
+    assert result["first_five"] == [11, 12, 13, 14, 15]
+
+
+@pytest.mark.parametrize("gate", ["absent", "skipped", "before_job", "after_job"])
+def test_setup_timeout_does_not_invent_a_dominant_arm(tmp_path, gate):
+    job, run, _ = fixture(tmp_path)
+    setup, lint = job["steps"][:2]
+    end = setup["completed_at"]
+    if gate == "skipped":
+        lint.update(conclusion="skipped", started_at=end, completed_at=end)
+    elif gate == "before_job":
+        lint.update(started_at=job["created_at"], completed_at=job["started_at"])
+    # The original lint timestamps are later than the setup timeout.
+    job.update(steps=[setup] if gate == "absent" else [setup, lint], conclusion="timed_out", completed_at=end)
+    change_attempt(tmp_path, {**run, "conclusion": "timed_out"})
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][0]
+    assert row["state"] == "incomplete" and not row["complete_timing"]
+    assert row["setup_s"] is None and row["arms_s"] == {} and row["dominant_arm"] is None
+    assert row["last_started_step"] == row["longest_timed_step"] == {
+        "arm": None, "number": setup["number"], "duration_s": 2
+    }
+    assert not result["first_five"] and not result["measured"] and result["slowest_s"] is None
+
+
+@pytest.mark.parametrize("finished_in_job", [True, False])
+def test_started_gate_needs_an_in_bounds_completion_for_duration(tmp_path, finished_in_job):
+    job, run, _ = fixture(tmp_path)
+    setup, lint = job["steps"][:2]
+    end = lint["started_at"]
+    if finished_in_job:
+        lint["completed_at"] = end  # A real step may finish in the same second.
+    job.update(steps=[setup, lint], conclusion="timed_out", completed_at=end)
+    change_attempt(tmp_path, {**run, "conclusion": "timed_out"})
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][0]
+    assert row["setup_s"] == 100
+    assert row["last_started_step"] == {
+        "arm": "lint", "number": lint["number"], "duration_s": 0 if finished_in_job else None
+    }
+    assert row["longest_timed_step"] == {"arm": None, "number": setup["number"], "duration_s": 2}
+    assert row["arms_s"] == ({"lint": 0} if finished_in_job else {})
+    assert row["dominant_arm"] == ("lint" if finished_in_job else None)
+    assert not result["first_five"] and not result["measured"]
+
+
 @pytest.mark.parametrize("field", ["head_sha", "run_id", "run_attempt", "html_url", "labels", "name"])
 def test_mixed_jobs_rejected(tmp_path, field):
     job, _, _ = fixture(tmp_path)
@@ -520,6 +581,23 @@ def test_setup_failure_keeps_a_completed_restore_without_success_credit(tmp_path
     assert row["environment"]["cache"] == "cold"
     assert row["state"] == "incomplete" and row["setup_s"] is None
     assert not result["first_five"] and not result["measured"]
+
+
+def test_unfinished_job_keeps_step_durations_and_breaks_start_ties_by_number(tmp_path):
+    job, run, _ = fixture(tmp_path)
+    setup, lint, docs = job["steps"][:3]
+    docs.update(started_at=lint["started_at"], completed_at=None, status="in_progress", conclusion=None)
+    job.update(steps=[setup, lint, docs], status="in_progress", conclusion=None)
+    del job["completed_at"]
+    change_attempt(tmp_path, {**run, "status": "in_progress", "conclusion": None})
+    save(tmp_path / "1-1/jobs.json", dict(total_count=1, jobs=[job]))
+    result = assess(tmp_path)
+    row = result["attempts"][0]
+    assert row["last_started_step"] == {"number": 8, "arm": CI_ARM_ORDER[1], "duration_s": None}
+    assert row["longest_timed_step"] == {"number": 7, "arm": CI_ARM_ORDER[0], "duration_s": 100}
+    assert row["state"] == "incomplete" and row["runtime_s"] is None
+    assert row["arms_s"] == {"lint": 100} and row["dominant_arm"] == "lint"
+    assert not row["complete_timing"] and not result["first_five"] and not result["measured"]
 
 
 def test_conflicting_cache_observations_cannot_supply_both_cache_states(tmp_path):

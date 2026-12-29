@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -235,7 +236,15 @@ def generate_variables(project_root: Path, *, require_analysis_outputs: bool = T
     _nonzero_kl = [row for row in privilege_levels if float(row.get("mean_reverse_kl", 0.0)) > 1e-3]
     em_data = _load_json(root / "output" / "data" / "firstprinciples" / "variational_em_demo.json")
     adaptive_data = _load_json(root / "output" / "data" / "firstprinciples" / "adaptive_demo.json")
-    statistics_data = _load_json(root / "output" / "data" / "firstprinciples" / "statistics_demo.json")
+    statistics_path = root / "output" / "data" / "firstprinciples" / "statistics_demo.json"
+    statistics_data = _load_json(statistics_path)
+    # The bootstrap pass can run before the artifact exists. Once present,
+    # an absent measurement must never turn into a zero-effect claim.
+    effect = statistics_data.get("cohens_d_student_minus_teacher") if isinstance(statistics_data, dict) else None
+    if not require_analysis_outputs and not statistics_path.exists():
+        effect = 0.0
+    if type(effect) not in (int, float) or not -sys.float_info.max <= effect <= sys.float_info.max:
+        raise ValueError("statistics_demo.json has no finite Cohen's d for the manuscript")
     statistics_ci = statistics_data.get("advantage_bootstrap_ci") or {}
     statistics_perm = statistics_data.get("paired_permutation") or {}
     empirical_data = _load_json(root / "output" / "data" / "firstprinciples" / "empirical_benchmark.json")
@@ -543,7 +552,7 @@ def generate_variables(project_root: Path, *, require_analysis_outputs: bool = T
         "statistics_advantage_ci_low": float(statistics_ci.get("ci_low", 0.0)),
         "statistics_advantage_ci_high": float(statistics_ci.get("ci_high", 0.0)),
         "statistics_advantage_point": float(statistics_ci.get("point", 0.0)),
-        "statistics_cohens_d": float(statistics_data.get("cohens_d_student_minus_teacher", 0.0)),
+        "statistics_cohens_d": float(effect),
         "statistics_permutation_p": float(statistics_perm.get("p_value", 1.0)),
         "statistics_sample_size": int(statistics_data.get("sample_size", statistics_perm.get("n", 0)) or 0),
         "statistics_permutation_count": int(statistics_perm.get("n_perm", 0) or 0),

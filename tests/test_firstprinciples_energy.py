@@ -58,6 +58,28 @@ def test_efe_two_decompositions_agree() -> None:
         assert report["epistemic_value"] >= -1e-12
 
 
+def test_efe_agrees_at_infinity_on_forbidden_outcomes() -> None:
+    model = GenerativeModel(
+        prior=np.array([0.5, 0.5]),
+        likelihood=np.array([[0.9, 0.1], [0.1, 0.9]]),
+        preferences=np.array([1.0, 0.0]),
+    )
+    with np.errstate(divide="raise", invalid="raise"):
+        report = energy.efe_report(model.prior, model)
+    assert report["pragmatic_value"] == -np.inf
+    assert report["efe_risk_ambiguity"] == report["efe_epistemic_pragmatic"] == np.inf
+    assert report["decompositions_agree"] is True
+
+
+def test_efe_ignores_zero_preference_outside_prediction_support() -> None:
+    model = GenerativeModel(prior=np.array([1.0, 0.0]), likelihood=np.eye(2), preferences=np.array([1.0, 0.0]))
+    with np.errstate(divide="raise", invalid="raise"):
+        report = energy.efe_report(model.prior, model)
+    assert report["pragmatic_value"] == 0.0
+    assert report["efe_risk_ambiguity"] == report["efe_epistemic_pragmatic"] == 0.0
+    assert report["decompositions_agree"] is True
+
+
 def test_predicted_observations_normalised() -> None:
     model = _model()
     q_o = energy.predicted_observations(np.array([0.6, 0.4]), model)

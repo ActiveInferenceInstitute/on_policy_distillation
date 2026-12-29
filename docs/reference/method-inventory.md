@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 1169
+Total documented definitions: 1200
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -102,21 +102,23 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 108 | `class` | `RolloutPolicy` | docstring | A candidate on-policy data-collection policy. |
-| 123 | `function` | `RolloutPolicy.likelihood_array` | inventory fallback | Inventory fallback for function `RolloutPolicy.likelihood_array` defined at `src/firstprinciples/active_selection.py:123`. |
-| 131 | `class` | `PolicyScore` | inventory fallback | Inventory fallback for class `PolicyScore` defined at `src/firstprinciples/active_selection.py:131`. |
-| 140 | `function` | `policy_model` | docstring | Build the categorical generative model a rollout policy induces. |
-| 156 | `function` | `expected_conditional_entropy` | docstring | ``E_o[H(r \| o)]`` -- the residual uncertainty an on-policy student keeps. |
-| 176 | `function` | `score_policy` | docstring | Score one rollout policy with the shared EFE functional + the residual. |
-| 198 | `function` | `rank_by_efe` | docstring | Active-inference selection: ascending expected free energy (best first). |
-| 203 | `function` | `rank_by_pragmatic_only` | docstring | Negative-control selector: most reward-tilted first, epistemics ablated. |
-| 208 | `function` | `canonical_policies` | docstring | The toy T-maze data-collection menu (declared assumptions A1-A4). |
-| 225 | `function` | `_symmetric_cue` | inventory fallback | Inventory fallback for function `_symmetric_cue` defined at `src/firstprinciples/active_selection.py:225`. |
-| 234 | `function` | `validity_sweep` | docstring | Graded cue diagnosticity: residual = H(r) - epistemic across validities. |
-| 254 | `function` | `policy_posterior` | docstring | Active-inference policy posterior ``q(pi) = softmax(-gamma * G(pi))``. |
-| 271 | `function` | `precision_sweep` | docstring | Posterior mass on the cue policy across a precision grid (monotone up). |
-| 282 | `function` | `build_payload` | docstring | Build the ``firstprinciples.active_selection_demo`` artifact. |
-| 416 | `function` | `validate_payload` | docstring | Re-derive the active-selection certificate from the rows; return issues. |
+| 111 | `class` | `RolloutPolicy` | docstring | A candidate on-policy data-collection policy. |
+| 126 | `function` | `RolloutPolicy.likelihood_array` | inventory fallback | Inventory fallback for function `RolloutPolicy.likelihood_array` defined at `src/firstprinciples/active_selection.py:126`. |
+| 134 | `class` | `PolicyScore` | inventory fallback | Inventory fallback for class `PolicyScore` defined at `src/firstprinciples/active_selection.py:134`. |
+| 143 | `function` | `policy_model` | docstring | Build the categorical generative model a rollout policy induces. |
+| 159 | `function` | `expected_conditional_entropy` | docstring | ``E_o[H(r \| o)]`` -- the residual uncertainty an on-policy student keeps. |
+| 179 | `function` | `score_policy` | docstring | Score one rollout policy with the shared EFE functional + the residual. |
+| 201 | `function` | `rank_by_efe` | docstring | Active-inference selection: ascending expected free energy (best first). |
+| 206 | `function` | `rank_by_pragmatic_only` | docstring | Negative-control selector: most reward-tilted first, epistemics ablated. |
+| 211 | `function` | `canonical_policies` | docstring | The toy T-maze data-collection menu (declared assumptions A1-A4). |
+| 228 | `function` | `_symmetric_cue` | inventory fallback | Inventory fallback for function `_symmetric_cue` defined at `src/firstprinciples/active_selection.py:228`. |
+| 237 | `function` | `validity_sweep` | docstring | Graded cue diagnosticity: residual = H(r) - epistemic across validities. |
+| 257 | `function` | `policy_posterior` | docstring | Active-inference policy posterior ``q(pi) = softmax(-gamma * G(pi))``. |
+| 280 | `function` | `precision_sweep` | docstring | Posterior mass on the cue policy across a precision grid (monotone up). |
+| 291 | `function` | `build_payload` | docstring | Build the ``firstprinciples.active_selection_demo`` artifact. |
+| 425 | `function` | `_finite_number` | docstring | Require a finite JSON number, excluding booleans and numeric-looking strings. |
+| 432 | `function` | `validate_payload` | docstring | Re-derive the active-selection certificate from the rows; return issues. |
+| 451 | `function` | `_validate_rows` | docstring | Validate the finite canonical menu, its controls and its entire precision grid. |
 
 ## `src/firstprinciples/active_selection_general.py`
 
@@ -225,25 +227,24 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 68 | `function` | `_safe_log` | inventory fallback | Inventory fallback for function `_safe_log` defined at `src/firstprinciples/energy.py:68`. |
-| 73 | `function` | `_values_agree` | docstring | True if all values are pairwise close, or all are the same infinity. |
-| 86 | `function` | `_expected_log` | docstring | E_q[ln x], returning -inf if q places mass where x == 0 (no flooring). |
-| 101 | `class` | `GenerativeModel` | docstring | A categorical generative model ``p(s) p(o\|s)`` with preferences ``p(o)``. |
-| 108 | `function` | `GenerativeModel.__post_init__` | inventory fallback | Inventory fallback for function `GenerativeModel.__post_init__` defined at `src/firstprinciples/energy.py:108`. |
-| 120 | `function` | `GenerativeModel.num_states` | inventory fallback | Inventory fallback for function `GenerativeModel.num_states` defined at `src/firstprinciples/energy.py:120`. |
-| 124 | `function` | `GenerativeModel.num_obs` | inventory fallback | Inventory fallback for function `GenerativeModel.num_obs` defined at `src/firstprinciples/energy.py:124`. |
-| 128 | `function` | `evidence` | docstring | Marginal likelihood ``p(o) = sum_s p(o\|s) p(s)``. |
-| 134 | `function` | `posterior` | docstring | Exact Bayesian posterior ``p(s\|o)`` (the teacher target). |
-| 144 | `function` | `vfe_energy_entropy` | docstring | F = E_q[-ln p(o,s)] - H[q]. |
-| 153 | `function` | `vfe_complexity_accuracy` | docstring | Return (F, complexity, accuracy) with F = complexity - accuracy. |
-| 162 | `function` | `vfe_divergence_evidence` | docstring | Return (F, divergence, log_evidence) with F = divergence - log_evidence. |
-| 171 | `function` | `vfe_report` | docstring | All three VFE decompositions plus an exact-agreement certificate. |
-| 188 | `function` | `predicted_observations` | docstring | Predicted observation distribution ``q(o) = sum_s p(o\|s) q(s)``. |
-| 194 | `function` | `efe_risk_ambiguity` | docstring | Return (G, risk, ambiguity) with G = risk + ambiguity. |
-| 204 | `function` | `efe_epistemic_pragmatic` | docstring | Return (G, epistemic_value, pragmatic_value) with G = -(epistemic + pragmatic). |
-| 227 | `function` | `efe_report` | docstring | Both EFE decompositions plus an exact-agreement certificate. |
-| 242 | `function` | `_canonical_model` | inventory fallback | Inventory fallback for function `_canonical_model` defined at `src/firstprinciples/energy.py:242`. |
-| 249 | `function` | `build_payload` | docstring | Energy-based demonstration: VFE at the prior vs the exact posterior, and EFE. |
+| 68 | `function` | `_values_agree` | docstring | True if all values are pairwise close, or all are the same infinity. |
+| 81 | `function` | `_expected_log` | docstring | E_q[ln x], returning -inf if q places mass where x == 0 (no flooring). |
+| 96 | `class` | `GenerativeModel` | docstring | A categorical generative model ``p(s) p(o\|s)`` with preferences ``p(o)``. |
+| 103 | `function` | `GenerativeModel.__post_init__` | inventory fallback | Inventory fallback for function `GenerativeModel.__post_init__` defined at `src/firstprinciples/energy.py:103`. |
+| 115 | `function` | `GenerativeModel.num_states` | inventory fallback | Inventory fallback for function `GenerativeModel.num_states` defined at `src/firstprinciples/energy.py:115`. |
+| 119 | `function` | `GenerativeModel.num_obs` | inventory fallback | Inventory fallback for function `GenerativeModel.num_obs` defined at `src/firstprinciples/energy.py:119`. |
+| 123 | `function` | `evidence` | docstring | Marginal likelihood ``p(o) = sum_s p(o\|s) p(s)``. |
+| 129 | `function` | `posterior` | docstring | Exact Bayesian posterior ``p(s\|o)`` (the teacher target). |
+| 139 | `function` | `vfe_energy_entropy` | docstring | F = E_q[-ln p(o,s)] - H[q]. |
+| 148 | `function` | `vfe_complexity_accuracy` | docstring | Return (F, complexity, accuracy) with F = complexity - accuracy. |
+| 157 | `function` | `vfe_divergence_evidence` | docstring | Return (F, divergence, log_evidence) with F = divergence - log_evidence. |
+| 166 | `function` | `vfe_report` | docstring | All three VFE decompositions plus an exact-agreement certificate. |
+| 183 | `function` | `predicted_observations` | docstring | Predicted observation distribution ``q(o) = sum_s p(o\|s) q(s)``. |
+| 189 | `function` | `efe_risk_ambiguity` | docstring | Return (G, risk, ambiguity) with G = risk + ambiguity. |
+| 199 | `function` | `efe_epistemic_pragmatic` | docstring | Return (G, epistemic_value, pragmatic_value) with G = -(epistemic + pragmatic). |
+| 223 | `function` | `efe_report` | docstring | Both EFE decompositions plus an exact-agreement certificate. |
+| 238 | `function` | `_canonical_model` | inventory fallback | Inventory fallback for function `_canonical_model` defined at `src/firstprinciples/energy.py:238`. |
+| 245 | `function` | `build_payload` | docstring | Energy-based demonstration: VFE at the prior vs the exact posterior, and EFE. |
 
 ## `src/firstprinciples/exposure_bias.py`
 
@@ -277,9 +278,10 @@ Total documented definitions: 1169
 | 208 | `function` | `correspondences` | docstring | Return the immutable correspondence table. |
 | 213 | `function` | `as_records` | docstring | Return the table as a list of plain dicts (for JSON artifacts). |
 | 218 | `function` | `lookup` | docstring | Return the row whose active-inference component matches (case-folded). |
-| 227 | `function` | `markdown_table` | docstring | Render the correspondence table as GitHub-flavoured markdown. |
-| 235 | `function` | `validate_mapping` | docstring | Return a list of integrity issues (empty list means the map is sound). |
-| 250 | `function` | `build_payload` | docstring | Assemble the validated correspondence-map artifact. |
+| 227 | `function` | `_markdown_cell` | docstring | Keep literal pipes and multiline labels within one Markdown table cell. |
+| 232 | `function` | `markdown_table` | docstring | Render the correspondence table as GitHub-flavoured markdown. |
+| 243 | `function` | `validate_mapping` | docstring | Return a list of integrity issues (empty list means the map is sound). |
+| 258 | `function` | `build_payload` | docstring | Assemble the validated correspondence-map artifact. |
 
 ## `src/firstprinciples/parallel.py`
 
@@ -369,12 +371,16 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 61 | `function` | `analytical_entropy_trajectory` | docstring | Running-Bayesian belief-entropy trajectory over the reward-location latent. |
-| 86 | `function` | `_load` | inventory fallback | Inventory fallback for function `_load` defined at `src/firstprinciples/si_bridge.py:86`. |
-| 90 | `function` | `analytical_residual_at_validity` | docstring | Closed-form residual E_o[H(r\|o)] for a symmetric binary cue (reuses active_selection). |
-| 95 | `function` | `efe_menu_selects_cue` | docstring | Does the analytical EFE menu (cue at this validity) still pick the cue? |
-| 102 | `function` | `build_payload` | docstring | Certify the observable + quantitative bridge from the committed SI artifacts. |
-| 215 | `function` | `validate_payload` | docstring | Re-derive the bridge verdict from the stored trace-derived rows. |
+| 66 | `function` | `_number` | docstring | Read a finite numeric observation without coercing strings or booleans. |
+| 73 | `function` | `_requires_monotone` | docstring | Only the canonical single cue followed by a resolving arm guarantees a drop. |
+| 81 | `function` | `analytical_entropy_trajectory` | docstring | Predict reward-location entropy from the observed cues and arm outcomes. |
+| 99 | `function` | `_trajectory` | docstring | Apply pymdp's binary cue and arm likelihoods to a flat prior. |
+| 164 | `function` | `_perfect_cue_error` | docstring | Maximum error on the defined prefix of the perfect-cue control. |
+| 172 | `function` | `_load` | inventory fallback | Inventory fallback for function `_load` defined at `src/firstprinciples/si_bridge.py:172`. |
+| 176 | `function` | `analytical_residual_at_validity` | docstring | Closed-form residual E_o[H(r\|o)] for a symmetric binary cue (reuses active_selection). |
+| 181 | `function` | `efe_menu_selects_cue` | docstring | Does the analytical EFE menu (cue at this validity) still pick the cue? |
+| 188 | `function` | `build_payload` | docstring | Certify the observable + quantitative bridge from the committed SI artifacts. |
+| 308 | `function` | `validate_payload` | docstring | Re-derive the bridge verdict from the stored trace-derived rows. |
 
 ## `src/firstprinciples/statistics.py`
 
@@ -384,10 +390,10 @@ Total documented definitions: 1169
 | 42 | `function` | `_array` | inventory fallback | Inventory fallback for function `_array` defined at `src/firstprinciples/statistics.py:42`. |
 | 49 | `function` | `summarize` | inventory fallback | Inventory fallback for function `summarize` defined at `src/firstprinciples/statistics.py:49`. |
 | 60 | `function` | `bootstrap_ci` | docstring | Percentile bootstrap CI for the mean (seeded, deterministic). |
-| 82 | `function` | `cohens_d` | docstring | Cohen's d effect size (pooled SD) for two independent samples. |
-| 95 | `function` | `paired_permutation_test` | docstring | Two-sided paired permutation test on the mean difference a - b. |
-| 119 | `function` | `paired_sign_test` | docstring | Exact two-sided sign test on paired differences a - b. |
-| 139 | `function` | `build_payload` | docstring | Build the canonical ``statistics_demo`` artifact from measured classroom data. |
+| 82 | `function` | `cohens_d` | docstring | Cohen's d for two independent samples, with the sign of mean(a) - mean(b). |
+| 104 | `function` | `paired_permutation_test` | docstring | Two-sided paired permutation test on the mean difference a - b. |
+| 128 | `function` | `paired_sign_test` | docstring | Exact two-sided sign test on paired differences a - b. |
+| 148 | `function` | `build_payload` | docstring | Build the canonical ``statistics_demo`` artifact from measured classroom data. |
 
 ## `src/firstprinciples/taxonomy.py`
 
@@ -504,49 +510,70 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 80 | `function` | `_read_json` | inventory fallback | Inventory fallback for function `_read_json` defined at `src/gates/output_checks.py:80`. |
-| 90 | `function` | `_as_float` | inventory fallback | Inventory fallback for function `_as_float` defined at `src/gates/output_checks.py:90`. |
-| 97 | `function` | `_as_int` | inventory fallback | Inventory fallback for function `_as_int` defined at `src/gates/output_checks.py:97`. |
-| 104 | `function` | `_close_float` | inventory fallback | Inventory fallback for function `_close_float` defined at `src/gates/output_checks.py:104`. |
-| 112 | `function` | `_finite_series` | inventory fallback | Inventory fallback for function `_finite_series` defined at `src/gates/output_checks.py:112`. |
-| 127 | `function` | `_summary_matches_series` | inventory fallback | Inventory fallback for function `_summary_matches_series` defined at `src/gates/output_checks.py:127`. |
-| 143 | `function` | `_cohens_d_student_minus_teacher` | inventory fallback | Inventory fallback for function `_cohens_d_student_minus_teacher` defined at `src/gates/output_checks.py:143`. |
-| 172 | `function` | `_float_field_equals` | inventory fallback | Inventory fallback for function `_float_field_equals` defined at `src/gates/output_checks.py:172`. |
-| 178 | `function` | `_firstprinciples_empirical_benchmark_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_empirical_benchmark_ok` defined at `src/gates/output_checks.py:178`. |
-| 221 | `function` | `_firstprinciples_taxonomy_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_taxonomy_ok` defined at `src/gates/output_checks.py:221`. |
-| 240 | `function` | `_firstprinciples_sequential_shift_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_shift_ok` defined at `src/gates/output_checks.py:240`. |
-| 246 | `function` | `_firstprinciples_sequential_shift_sensitivity_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_shift_sensitivity_ok` defined at `src/gates/output_checks.py:246`. |
-| 252 | `function` | `_firstprinciples_active_selection_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_active_selection_ok` defined at `src/gates/output_checks.py:252`. |
-| 258 | `function` | `_firstprinciples_active_selection_general_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_active_selection_general_ok` defined at `src/gates/output_checks.py:258`. |
-| 264 | `function` | `_firstprinciples_sequential_selection_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_selection_ok` defined at `src/gates/output_checks.py:264`. |
-| 270 | `function` | `_firstprinciples_si_bridge_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_si_bridge_ok` defined at `src/gates/output_checks.py:270`. |
-| 276 | `function` | `_firstprinciples_precision_ledger_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_precision_ledger_ok` defined at `src/gates/output_checks.py:276`. |
-| 284 | `function` | `_firstprinciples_statistics_ok` | docstring | Validate the classroom statistics artifact against its measured source rows. |
-| 366 | `function` | `_pymdp_logging_expected` | inventory fallback | Inventory fallback for function `_pymdp_logging_expected` defined at `src/gates/output_checks.py:366`. |
-| 376 | `function` | `_efe_values_explained` | inventory fallback | Inventory fallback for function `_efe_values_explained` defined at `src/gates/output_checks.py:376`. |
-| 385 | `function` | `_si_invariants_all_pass_ok` | inventory fallback | Inventory fallback for function `_si_invariants_all_pass_ok` defined at `src/gates/output_checks.py:385`. |
-| 390 | `function` | `_si_efe_rows_explained` | inventory fallback | Inventory fallback for function `_si_efe_rows_explained` defined at `src/gates/output_checks.py:390`. |
-| 414 | `function` | `_gate_index_binding` | docstring | Every indexed gate-index row must bind to the live validator surface. |
-| 437 | `function` | `_figure_source_map_ok` | inventory fallback | Inventory fallback for function `_figure_source_map_ok` defined at `src/gates/output_checks.py:437`. |
-| 447 | `function` | `_figure_hash_manifest_ok` | inventory fallback | Inventory fallback for function `_figure_hash_manifest_ok` defined at `src/gates/output_checks.py:447`. |
-| 457 | `function` | `_visualization_quality_audit_ok` | inventory fallback | Inventory fallback for function `_visualization_quality_audit_ok` defined at `src/gates/output_checks.py:457`. |
-| 527 | `function` | `_figure_output_integrity_ok` | inventory fallback | Inventory fallback for function `_figure_output_integrity_ok` defined at `src/gates/output_checks.py:527`. |
-| 569 | `function` | `_proof_extraction_ok` | inventory fallback | Inventory fallback for function `_proof_extraction_ok` defined at `src/gates/output_checks.py:569`. |
-| 594 | `function` | `_ontology_profile_ok` | inventory fallback | Inventory fallback for function `_ontology_profile_ok` defined at `src/gates/output_checks.py:594`. |
-| 623 | `function` | `_cross_track_symbol_table_ok` | inventory fallback | Inventory fallback for function `_cross_track_symbol_table_ok` defined at `src/gates/output_checks.py:623`. |
-| 663 | `function` | `_firstprinciples_classroom_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_classroom_ok` defined at `src/gates/output_checks.py:663`. |
-| 669 | `function` | `_snapshot_digest` | inventory fallback | Inventory fallback for function `_snapshot_digest` defined at `src/gates/output_checks.py:669`. |
-| 675 | `function` | `_policy_comparison_ok` | docstring | Authenticate the effective configuration and explicitly selected finite grid. |
-| 756 | `function` | `_policy_posterior_grid_ok` | inventory fallback | Inventory fallback for function `_policy_posterior_grid_ok` defined at `src/gates/output_checks.py:756`. |
-| 814 | `function` | `_track_scope_ok` | inventory fallback | Inventory fallback for function `_track_scope_ok` defined at `src/gates/output_checks.py:814`. |
-| 824 | `function` | `_scope_boundary_ok` | inventory fallback | Inventory fallback for function `_scope_boundary_ok` defined at `src/gates/output_checks.py:824`. |
-| 830 | `function` | `_canonical_output_ok` | inventory fallback | Inventory fallback for function `_canonical_output_ok` defined at `src/gates/output_checks.py:830`. |
-| 1000 | `function` | `validate_output_payloads` | docstring | Validate canonical disk or in-memory payloads through the same selected gates. |
-| 1050 | `function` | `_validate_outputs_selected` | inventory fallback | Inventory fallback for function `_validate_outputs_selected` defined at `src/gates/output_checks.py:1050`. |
-| 1247 | `function` | `validate_outputs_selected_strict` | docstring | Validate selected output keys without falling back to the full gate. |
-| 1270 | `function` | `validate_outputs` | inventory fallback | Inventory fallback for function `validate_outputs` defined at `src/gates/output_checks.py:1270`. |
-| 1283 | `function` | `_validate_outputs` | inventory fallback | Inventory fallback for function `_validate_outputs` defined at `src/gates/output_checks.py:1283`. |
-| 1304 | `function` | `_validate_outputs_full` | inventory fallback | Inventory fallback for function `_validate_outputs_full` defined at `src/gates/output_checks.py:1304`. |
+| 84 | `function` | `_read_json` | inventory fallback | Inventory fallback for function `_read_json` defined at `src/gates/output_checks.py:84`. |
+| 94 | `function` | `_as_float` | inventory fallback | Inventory fallback for function `_as_float` defined at `src/gates/output_checks.py:94`. |
+| 101 | `function` | `_as_int` | inventory fallback | Inventory fallback for function `_as_int` defined at `src/gates/output_checks.py:101`. |
+| 108 | `function` | `_close_float` | inventory fallback | Inventory fallback for function `_close_float` defined at `src/gates/output_checks.py:108`. |
+| 116 | `function` | `_finite_series` | inventory fallback | Inventory fallback for function `_finite_series` defined at `src/gates/output_checks.py:116`. |
+| 131 | `function` | `_summary_matches_series` | inventory fallback | Inventory fallback for function `_summary_matches_series` defined at `src/gates/output_checks.py:131`. |
+| 147 | `function` | `_cohens_d_student_minus_teacher` | inventory fallback | Inventory fallback for function `_cohens_d_student_minus_teacher` defined at `src/gates/output_checks.py:147`. |
+| 178 | `function` | `_float_field_equals` | inventory fallback | Inventory fallback for function `_float_field_equals` defined at `src/gates/output_checks.py:178`. |
+| 184 | `function` | `_firstprinciples_empirical_benchmark_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_empirical_benchmark_ok` defined at `src/gates/output_checks.py:184`. |
+| 227 | `function` | `_firstprinciples_taxonomy_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_taxonomy_ok` defined at `src/gates/output_checks.py:227`. |
+| 246 | `function` | `_firstprinciples_sequential_shift_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_shift_ok` defined at `src/gates/output_checks.py:246`. |
+| 252 | `function` | `_firstprinciples_sequential_shift_sensitivity_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_shift_sensitivity_ok` defined at `src/gates/output_checks.py:252`. |
+| 258 | `function` | `_firstprinciples_active_selection_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_active_selection_ok` defined at `src/gates/output_checks.py:258`. |
+| 264 | `function` | `_firstprinciples_active_selection_general_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_active_selection_general_ok` defined at `src/gates/output_checks.py:264`. |
+| 270 | `function` | `_firstprinciples_sequential_selection_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_sequential_selection_ok` defined at `src/gates/output_checks.py:270`. |
+| 276 | `function` | `_firstprinciples_si_bridge_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_si_bridge_ok` defined at `src/gates/output_checks.py:276`. |
+| 282 | `function` | `_firstprinciples_precision_ledger_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_precision_ledger_ok` defined at `src/gates/output_checks.py:282`. |
+| 290 | `function` | `_firstprinciples_statistics_ok` | docstring | Validate the classroom statistics artifact against its measured source rows. |
+| 372 | `function` | `_pymdp_logging_expected` | inventory fallback | Inventory fallback for function `_pymdp_logging_expected` defined at `src/gates/output_checks.py:372`. |
+| 382 | `function` | `_efe_values_explained` | inventory fallback | Inventory fallback for function `_efe_values_explained` defined at `src/gates/output_checks.py:382`. |
+| 391 | `function` | `_si_invariants_all_pass_ok` | inventory fallback | Inventory fallback for function `_si_invariants_all_pass_ok` defined at `src/gates/output_checks.py:391`. |
+| 396 | `function` | `_si_efe_rows_explained` | inventory fallback | Inventory fallback for function `_si_efe_rows_explained` defined at `src/gates/output_checks.py:396`. |
+| 420 | `function` | `_gate_index_binding` | docstring | Every indexed gate-index row must bind to the live validator surface. |
+| 443 | `function` | `_figure_source_map_ok` | inventory fallback | Inventory fallback for function `_figure_source_map_ok` defined at `src/gates/output_checks.py:443`. |
+| 453 | `function` | `_figure_hash_manifest_ok` | inventory fallback | Inventory fallback for function `_figure_hash_manifest_ok` defined at `src/gates/output_checks.py:453`. |
+| 463 | `function` | `_visualization_quality_audit_ok` | inventory fallback | Inventory fallback for function `_visualization_quality_audit_ok` defined at `src/gates/output_checks.py:463`. |
+| 533 | `function` | `_figure_output_integrity_ok` | inventory fallback | Inventory fallback for function `_figure_output_integrity_ok` defined at `src/gates/output_checks.py:533`. |
+| 575 | `function` | `_proof_extraction_ok` | inventory fallback | Inventory fallback for function `_proof_extraction_ok` defined at `src/gates/output_checks.py:575`. |
+| 600 | `function` | `_ontology_profile_ok` | inventory fallback | Inventory fallback for function `_ontology_profile_ok` defined at `src/gates/output_checks.py:600`. |
+| 629 | `function` | `_cross_track_symbol_table_ok` | inventory fallback | Inventory fallback for function `_cross_track_symbol_table_ok` defined at `src/gates/output_checks.py:629`. |
+| 669 | `function` | `_firstprinciples_classroom_ok` | inventory fallback | Inventory fallback for function `_firstprinciples_classroom_ok` defined at `src/gates/output_checks.py:669`. |
+| 675 | `function` | `_snapshot_digest` | inventory fallback | Inventory fallback for function `_snapshot_digest` defined at `src/gates/output_checks.py:675`. |
+| 681 | `function` | `_policy_comparison_ok` | docstring | Authenticate the effective configuration and explicitly selected finite grid. |
+| 762 | `function` | `_policy_posterior_grid_ok` | inventory fallback | Inventory fallback for function `_policy_posterior_grid_ok` defined at `src/gates/output_checks.py:762`. |
+| 820 | `function` | `_track_scope_ok` | inventory fallback | Inventory fallback for function `_track_scope_ok` defined at `src/gates/output_checks.py:820`. |
+| 830 | `function` | `_scope_boundary_ok` | inventory fallback | Inventory fallback for function `_scope_boundary_ok` defined at `src/gates/output_checks.py:830`. |
+| 836 | `function` | `_canonical_output_ok` | inventory fallback | Inventory fallback for function `_canonical_output_ok` defined at `src/gates/output_checks.py:836`. |
+| 1006 | `function` | `validate_output_payloads` | docstring | Validate canonical disk or in-memory payloads through the same selected gates. |
+| 1056 | `function` | `_tmaze_checks` | docstring | Use the same T-maze evidence checks in the full and selected gates. |
+| 1094 | `function` | `_validate_outputs_selected` | inventory fallback | Inventory fallback for function `_validate_outputs_selected` defined at `src/gates/output_checks.py:1094`. |
+| 1262 | `function` | `validate_outputs_selected_strict` | docstring | Validate selected output keys without falling back to the full gate. |
+| 1285 | `function` | `validate_outputs` | inventory fallback | Inventory fallback for function `validate_outputs` defined at `src/gates/output_checks.py:1285`. |
+| 1298 | `function` | `_validate_outputs` | inventory fallback | Inventory fallback for function `_validate_outputs` defined at `src/gates/output_checks.py:1298`. |
+| 1319 | `function` | `_validate_outputs_full` | inventory fallback | Inventory fallback for function `_validate_outputs_full` defined at `src/gates/output_checks.py:1319`. |
+
+## `src/gates/real_identity.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 64 | `function` | `_numerical_witness` | docstring | Bind both saved routes and the conditional entropy to the full live grid. |
+| 94 | `function` | `_checked_axioms` | docstring | Require exactly one foundational-only axiom result per declaration. |
+| 113 | `function` | `_mutated_source` | docstring | Reverse the second entropy sign, leaving the proof unchanged. |
+| 121 | `function` | `_mutation_rejected` | docstring | Only an unresolved final theorem counts, never a syntax or toolchain failure. |
+| 133 | `function` | `_inputs` | docstring | Hash the precise source, lock and numerical evidence bytes. |
+| 138 | `function` | `_locked_packages` | docstring | Reject alternate resolutions and incomplete preparation before running any tools. |
+| 172 | `function` | `_git` | docstring | Inspect only this checkout, without refreshing its index or fetching objects. |
+| 195 | `function` | `_check_identity` | docstring | Require the locked commit and origin and a clean index and working tree. |
+| 201 | `function` | `_check_preparation` | docstring | Inspect all nine repositories before Lake can materialize any dependency. |
+| 217 | `function` | `_copy_tracked_sources` | docstring | Copy only regular, byte-verified Git blobs, never a checkout or its caches. |
+| 245 | `function` | `_lake` | docstring | Run only the installed pinned Lake in the private source snapshot. |
+| 271 | `function` | `_lake_output` | docstring | Retain both diagnostic streams in full until the CLI formats a failure. |
+| 279 | `function` | `_snapshot` | docstring | Bind the original lock to private path dependencies with no shared Git stores. |
+| 306 | `function` | `_qualify_snapshot` | docstring | Build and audit the theorem, requiring the specific rejected mutation. |
+| 328 | `function` | `qualify_real_identity` | docstring | Issue a receipt only after the build, statement, axiom, mutation and numerical checks pass. |
 
 ## `src/manuscript/hydrate.py`
 
@@ -800,15 +827,15 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 18 | `function` | `_rederived_aggregate_rule_count` | docstring | Count of (artifact, aggregate) pairs re-derived from rows at validation time. |
-| 25 | `function` | `_ising_mi_saturation_from_sweep` | docstring | Maximum closed-form MI on the measured λ grid (nats). |
-| 32 | `function` | `_free_energy_sweep_summary` | docstring | Summary for the exact-target and mean-field free-energy comparison. |
-| 87 | `function` | `_free_energy_argmin_lambda` | docstring | λ minimizing the mean-field free-energy gap on the configured sweep. |
-| 92 | `function` | `_policy_goal_counts_by_planner` | docstring | Goal-reaching counts split by planner from comparison-only rows. |
-| 102 | `function` | `_load_json` | inventory fallback | Inventory fallback for function `_load_json` defined at `src/manuscript/variables.py:102`. |
-| 112 | `function` | `_pipeline_track_count` | docstring | Required pipeline tracks from ``tracks.yaml`` (distinct from ``sheaf_track_count``). |
-| 122 | `function` | `_gnn_spec_version` | inventory fallback | Inventory fallback for function `_gnn_spec_version` defined at `src/manuscript/variables.py:122`. |
-| 138 | `function` | `generate_variables` | inventory fallback | Inventory fallback for function `generate_variables` defined at `src/manuscript/variables.py:138`. |
+| 19 | `function` | `_rederived_aggregate_rule_count` | docstring | Count of (artifact, aggregate) pairs re-derived from rows at validation time. |
+| 26 | `function` | `_ising_mi_saturation_from_sweep` | docstring | Maximum closed-form MI on the measured λ grid (nats). |
+| 33 | `function` | `_free_energy_sweep_summary` | docstring | Summary for the exact-target and mean-field free-energy comparison. |
+| 88 | `function` | `_free_energy_argmin_lambda` | docstring | λ minimizing the mean-field free-energy gap on the configured sweep. |
+| 93 | `function` | `_policy_goal_counts_by_planner` | docstring | Goal-reaching counts split by planner from comparison-only rows. |
+| 103 | `function` | `_load_json` | inventory fallback | Inventory fallback for function `_load_json` defined at `src/manuscript/variables.py:103`. |
+| 113 | `function` | `_pipeline_track_count` | docstring | Required pipeline tracks from ``tracks.yaml`` (distinct from ``sheaf_track_count``). |
+| 123 | `function` | `_gnn_spec_version` | inventory fallback | Inventory fallback for function `_gnn_spec_version` defined at `src/manuscript/variables.py:123`. |
+| 139 | `function` | `generate_variables` | inventory fallback | Inventory fallback for function `generate_variables` defined at `src/manuscript/variables.py:139`. |
 
 ## `src/on_policy_distillation_gnn/concordance.py`
 
@@ -948,12 +975,14 @@ Total documented definitions: 1169
 | 48 | `function` | `_positive` | inventory fallback | Inventory fallback for function `_positive` defined at `src/orchestration/release_window.py:48`. |
 | 54 | `function` | `_stamp` | inventory fallback | Inventory fallback for function `_stamp` defined at `src/orchestration/release_window.py:54`. |
 | 63 | `function` | `_elapsed` | inventory fallback | Inventory fallback for function `_elapsed` defined at `src/orchestration/release_window.py:63`. |
-| 67 | `function` | `_timings` | docstring | Measure queue time from job creation, bounded by the matching attempt. |
-| 110 | `function` | `_cache_evidence` | docstring | Bind the log line to the pinned restore step, distinct from its post-job save. |
-| 137 | `function` | `_environment` | docstring | Cache state and checkout identity need job-specific observations from the logs. |
-| 185 | `function` | `_attempt_records` | docstring | Keep the inventory's original run date while checking each rerun's own clock. |
-| 207 | `function` | `_attempt` | inventory fallback | Inventory fallback for function `_attempt` defined at `src/orchestration/release_window.py:207`. |
-| 248 | `function` | `report` | docstring | Select by completion order before checking provenance to avoid replacing missing evidence. |
+| 67 | `function` | `_step_timing` | docstring | Keep starts within the job and time only completions within the observed window. |
+| 79 | `function` | `_timings` | docstring | Measure queue time from job creation, bounded by the matching attempt. |
+| 124 | `function` | `_interrupted_steps` | docstring | Locate setup or gate bottlenecks without estimating a missing end time. |
+| 148 | `function` | `_cache_evidence` | docstring | Bind the log line to the pinned restore step, distinct from its post-job save. |
+| 175 | `function` | `_environment` | docstring | Cache state and checkout identity need job-specific observations from the logs. |
+| 223 | `function` | `_attempt_records` | docstring | Keep the inventory's original run date while checking each rerun's own clock. |
+| 245 | `function` | `_attempt` | inventory fallback | Inventory fallback for function `_attempt` defined at `src/orchestration/release_window.py:245`. |
+| 288 | `function` | `report` | docstring | Select by completion order before checking provenance to avoid replacing missing evidence. |
 
 ## `src/roadmap_tracks/formal_interop.py`
 
@@ -1282,19 +1311,22 @@ Total documented definitions: 1169
 | 17 | `function` | `_load_summary` | inventory fallback | Inventory fallback for function `_load_summary` defined at `src/simulation/invariants.py:17`. |
 | 25 | `function` | `_load_trace` | inventory fallback | Inventory fallback for function `_load_trace` defined at `src/simulation/invariants.py:25`. |
 | 33 | `function` | `_load_matrices` | inventory fallback | Inventory fallback for function `_load_matrices` defined at `src/simulation/invariants.py:33`. |
-| 41 | `function` | `inv_belief_entropy_finite` | docstring | Check mean_belief_entropy in si_tmaze_summary.json is finite and non-negative. |
-| 48 | `function` | `inv_actions_length_matches_steps` | docstring | Check the summary's action list length equals rollout_timestep_count equals steps + 1. |
-| 57 | `function` | `inv_observations_in_obs_space` | docstring | Check observations cover exactly the location/outcome/cue modalities and each index is within its modality bound (5/3/3). |
-| 67 | `function` | `inv_policy_len_matches_config` | docstring | Check the summary's policy_len matches the policy_len recorded in its config block. |
-| 75 | `function` | `inv_goal_reached` | docstring | Check the summary reports goal_reached, falling back to any reward outcome observation (index 1). |
-| 84 | `function` | `inv_trace_step_count_matches_summary` | docstring | Check the si_tmaze_trace.json step count equals the summary's rollout_timestep_count. |
-| 91 | `function` | `inv_si_tree_available` | docstring | Check the planner is sophisticated_inference and the summary reports tree_available. |
-| 97 | `function` | `inv_q_pi_rows_normalized` | docstring | Check every trace step flags q_pi_normalized and its q_pi sums to 1 within STEP_POSTERIOR_ATOL. |
-| 106 | `function` | `inv_model_matrices_full_tmaze` | docstring | Check si_tmaze_model_matrices.json has the v1 schema, full T-maze A/B shapes, and all normalization checks passing. |
-| 130 | `function` | `run_simulation_invariants` | docstring | Run all SIMULATION_INVARIANTS against the project root and return name -> pass mapping. |
-| 136 | `function` | `build_merged_invariants_payload` | docstring | Single SSOT for merged analytical + simulation invariant reports. |
-| 166 | `function` | `write_simulation_invariants` | docstring | Run the simulation invariants and write results plus all_pass to output/reports/si_invariants.json. |
-| 180 | `function` | `merge_simulation_into_invariants_report` | docstring | Rebuild output/reports/invariants.json with simulation results merged via build_merged_invariants_payload. |
+| 44 | `function` | `inv_belief_entropy_finite` | docstring | Check mean_belief_entropy in si_tmaze_summary.json is finite and non-negative. |
+| 51 | `function` | `inv_actions_length_matches_steps` | docstring | Check the summary's action list length equals rollout_timestep_count equals steps + 1. |
+| 56 | `function` | `actions_length_matches_steps` | docstring | Require explicit, integral rollout counts and the matching action sequence. |
+| 70 | `function` | `inv_observations_in_obs_space` | docstring | Check observations cover exactly the location/outcome/cue modalities and each index is within its modality bound (5/3/3). |
+| 80 | `function` | `inv_policy_len_matches_config` | docstring | Check the summary's policy_len matches the policy_len recorded in its config block. |
+| 85 | `function` | `policy_len_matches_config` | docstring | Require both the measured and configured positive policy lengths. |
+| 93 | `function` | `inv_goal_reached` | docstring | Check the summary reports goal_reached, falling back to any reward outcome observation (index 1). |
+| 102 | `function` | `inv_trace_step_count_matches_summary` | docstring | Check the si_tmaze_trace.json step count equals the summary's rollout_timestep_count. |
+| 110 | `function` | `inv_si_tree_available` | docstring | Check the planner is sophisticated_inference and the summary reports tree_available. |
+| 116 | `function` | `inv_q_pi_rows_normalized` | docstring | Check every trace step flags q_pi_normalized and its q_pi sums to 1 within STEP_POSTERIOR_ATOL. |
+| 125 | `function` | `inv_model_matrices_full_tmaze` | docstring | Check si_tmaze_model_matrices.json has the v1 schema, full T-maze A/B shapes, and all normalization checks passing. |
+| 130 | `function` | `model_matrices_full_tmaze` | docstring | Validate one normalization row for every full-TMaze likelihood, transition and prior. |
+| 170 | `function` | `run_simulation_invariants` | docstring | Run all SIMULATION_INVARIANTS against the project root and return name -> pass mapping. |
+| 176 | `function` | `build_merged_invariants_payload` | docstring | Single SSOT for merged analytical + simulation invariant reports. |
+| 206 | `function` | `write_simulation_invariants` | docstring | Run the simulation invariants and write results plus all_pass to output/reports/si_invariants.json. |
+| 220 | `function` | `merge_simulation_into_invariants_report` | docstring | Rebuild output/reports/invariants.json with simulation results merged via build_merged_invariants_payload. |
 
 ## `src/simulation/logging_utils.py`
 
@@ -1671,6 +1703,13 @@ Total documented definitions: 1169
 | ---: | --- | --- | --- | --- |
 | 24 | `function` | `main` | docstring | Run the source check by default, with an explicit read-only check for a built edition. |
 
+## `scripts/check_real_identity.py`
+
+| line | kind | name | documentation source | summary |
+| ---: | --- | --- | --- | --- |
+| 20 | `function` | `_publish_receipt` | docstring | Keep prior evidence intact and never write through a receipt link. |
+| 40 | `function` | `main` | docstring | Write a receipt for this check only after all evidence has passed. |
+
 ## `scripts/compose_manuscript.py`
 
 | line | kind | name | documentation source | summary |
@@ -1687,30 +1726,31 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 74 | `function` | `_python` | docstring | The interpreter running this gate, so every arm shares one environment. |
-| 79 | `function` | `_upstream` | docstring | Checkout selection and conformance support, imported only by the `gnn` arms. |
-| 89 | `function` | `lint_commands` | docstring | Static checks: ruff, then a byte-compile of the shipped trees. |
-| 97 | `function` | `fast_commands` | docstring | The tightest documented edit loop (no coverage, no slow lanes). |
-| 102 | `function` | `full_commands` | docstring | The release gate: whole suite under coverage with the 90% floor. |
-| 107 | `function` | `docs_commands` | docstring | Documentation checks: relative links, then the doc-contract tests. |
-| 115 | `function` | `negative_control_commands` | docstring | Record current observations before the release artifact chain reads them. |
-| 120 | `function` | `chain_commands` | docstring | The convergent artifact chain; `full` and `render` read its tree. |
-| 125 | `function` | `render_commands` | docstring | The canonical manuscript PDF render. |
-| 130 | `function` | `gnn_commands` | docstring | Conformance and parser tests, executed against the pinned checkout. |
-| 145 | `function` | `soak_commands` | docstring | Fail-closed validation of the local five-run test-isolation soak report. |
-| 159 | `function` | `_git` | docstring | Run one Git command against a checkout, with stdin closed. |
-| 170 | `function` | `_pin_usable` | docstring | Whether a checkout supplies the pinned parser, interpreter, and commit. |
-| 182 | `function` | `_provision` | docstring | Fetch exactly the pinned release into `root` and install parser deps. |
-| 212 | `function` | `_read_bootstrap_pin` | docstring | Read the pin fields the arm needs before a pinned environment exists. |
-| 241 | `function` | `ensure_gnn_checkout` | docstring | Select the pinned upstream checkout, provisioning it when nothing usable exists. |
-| 266 | `function` | `_report_pin` | docstring | Print the resolved pin and, under GitHub Actions, add it to the summary. |
-| 279 | `function` | `reader_command` | docstring | Run the producer's reader inside full pinned-source admission. |
-| 298 | `function` | `run_reader` | docstring | Run `gnn.importers` from the pinned revision, in the pinned environment. |
-| 328 | `function` | `run_commands` | docstring | Run one arm's commands in order, stopping at the first non-zero exit. |
-| 341 | `function` | `run_arm` | docstring | Dispatch one arm by name. |
-| 367 | `function` | `_display` | docstring | A command as a reader would type it: `python`, project-relative paths. |
-| 373 | `function` | `arm_table` | docstring | One documentation row per arm, listing the argv it runs. |
-| 394 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/gate.py:394`. |
+| 87 | `function` | `_python` | docstring | The interpreter running this gate, so every arm shares one environment. |
+| 92 | `function` | `_upstream` | docstring | Checkout selection and conformance support, imported only by the `gnn` arms. |
+| 102 | `function` | `lint_commands` | docstring | Static checks: ruff, then a byte-compile of the shipped trees. |
+| 110 | `function` | `fast_commands` | docstring | The tightest documented edit loop (no coverage, no slow lanes). |
+| 115 | `function` | `full_commands` | docstring | The release gate: whole suite under coverage with the 90% floor. |
+| 120 | `function` | `docs_commands` | docstring | Documentation checks: relative links, then the doc-contract tests. |
+| 128 | `function` | `negative_control_commands` | docstring | Record current observations before the release artifact chain reads them. |
+| 133 | `function` | `chain_commands` | docstring | The convergent artifact chain; `full` and `render` read its tree. |
+| 138 | `function` | `render_commands` | docstring | The canonical manuscript PDF render. |
+| 143 | `function` | `gnn_commands` | docstring | Conformance and parser tests, executed against the pinned checkout. |
+| 158 | `function` | `real_identity_commands` | docstring | Check the separate Mathlib package against existing analytical artifacts. |
+| 163 | `function` | `soak_commands` | docstring | Fail-closed validation of the local five-run test-isolation soak report. |
+| 177 | `function` | `_git` | docstring | Run one Git command against a checkout, with stdin closed. |
+| 188 | `function` | `_pin_usable` | docstring | Whether a checkout supplies the pinned parser, interpreter, and commit. |
+| 200 | `function` | `_provision` | docstring | Fetch exactly the pinned release into `root` and install parser deps. |
+| 230 | `function` | `_read_bootstrap_pin` | docstring | Read the pin fields the arm needs before a pinned environment exists. |
+| 259 | `function` | `ensure_gnn_checkout` | docstring | Select the pinned upstream checkout, provisioning it when nothing usable exists. |
+| 284 | `function` | `_report_pin` | docstring | Print the resolved pin and, under GitHub Actions, add it to the summary. |
+| 297 | `function` | `reader_command` | docstring | Run the producer's reader inside full pinned-source admission. |
+| 316 | `function` | `run_reader` | docstring | Run `gnn.importers` from the pinned revision, in the pinned environment. |
+| 346 | `function` | `run_commands` | docstring | Run one arm's commands in order, stopping at the first non-zero exit. |
+| 359 | `function` | `run_arm` | docstring | Dispatch one arm by name. |
+| 386 | `function` | `_display` | docstring | A command as a reader would type it: `python`, project-relative paths. |
+| 392 | `function` | `arm_table` | docstring | One documentation row per arm, listing the argv it runs. |
+| 414 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/gate.py:414`. |
 
 ## `scripts/generate_figures.py`
 
@@ -1817,17 +1857,18 @@ Total documented definitions: 1169
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 36 | `function` | `parse_total_line` | docstring | Extract the final chunked-run TOTAL line from process output. |
-| 47 | `function` | `tail_lines` | docstring | Return a bounded diagnostic tail from captured process output. |
-| 54 | `function` | `_unique_preserve_order` | inventory fallback | Inventory fallback for function `_unique_preserve_order` defined at `scripts/run_test_isolation_soak.py:54`. |
-| 65 | `function` | `_failure_diagnostics_from_text` | inventory fallback | Inventory fallback for function `_failure_diagnostics_from_text` defined at `scripts/run_test_isolation_soak.py:65`. |
-| 78 | `function` | `attach_failure_diagnostics` | docstring | Attach parsed diagnostic locators without expanding the persisted tail. |
-| 94 | `function` | `_consecutive_counts` | inventory fallback | Inventory fallback for function `_consecutive_counts` defined at `scripts/run_test_isolation_soak.py:94`. |
-| 106 | `function` | `build_report` | docstring | Build the durable JSON report from per-run rows. |
-| 145 | `function` | `write_report` | docstring | Write the current transcript so red or interrupted soaks keep evidence. |
-| 153 | `function` | `validate_report_payload` | docstring | Fail-closed validation for persisted soak evidence. |
-| 276 | `function` | `_run_once` | inventory fallback | Inventory fallback for function `_run_once` defined at `scripts/run_test_isolation_soak.py:276`. |
-| 327 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/run_test_isolation_soak.py:327`. |
+| 41 | `function` | `parse_total_line` | docstring | Extract the final chunked-run TOTAL line from process output. |
+| 52 | `function` | `_totals_agree` | docstring | Every retained runner total must be well formed and agree with the row. |
+| 61 | `function` | `tail_lines` | docstring | Return a bounded diagnostic tail from captured process output. |
+| 68 | `function` | `_unique_preserve_order` | inventory fallback | Inventory fallback for function `_unique_preserve_order` defined at `scripts/run_test_isolation_soak.py:68`. |
+| 79 | `function` | `_failure_diagnostics_from_text` | inventory fallback | Inventory fallback for function `_failure_diagnostics_from_text` defined at `scripts/run_test_isolation_soak.py:79`. |
+| 94 | `function` | `attach_failure_diagnostics` | docstring | Attach parsed diagnostic locators without expanding the persisted tail. |
+| 110 | `function` | `_consecutive_counts` | inventory fallback | Inventory fallback for function `_consecutive_counts` defined at `scripts/run_test_isolation_soak.py:110`. |
+| 122 | `function` | `build_report` | docstring | Build the durable JSON report from per-run rows. |
+| 161 | `function` | `write_report` | docstring | Publish a complete snapshot, keeping the last session's transcript intact. |
+| 191 | `function` | `validate_report_payload` | docstring | Fail-closed validation for persisted soak evidence. |
+| 346 | `function` | `_run_once` | inventory fallback | Inventory fallback for function `_run_once` defined at `scripts/run_test_isolation_soak.py:346`. |
+| 403 | `function` | `main` | inventory fallback | Inventory fallback for function `main` defined at `scripts/run_test_isolation_soak.py:403`. |
 
 ## `scripts/run_tests_chunked.py`
 

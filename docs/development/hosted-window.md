@@ -112,11 +112,23 @@ incomplete and 2 on malformed input. Omit it for a descriptive report.
 Queue time runs from job creation to runner start. A job created before
 its own attempt leaves the queue duration unknown and the timing
 incomplete. The row keeps its position among the first five successes.
-Setup runs from runner start to the first gate arm. The report shows each
-arm in seconds and separates gaps and teardown as `other_s`. Runtime excludes
-queue time. Minimum headroom is the workflow ceiling minus the slowest
-complete runtime and may be negative. For a timeout, inspect the last step and the
-longest measured arm before proposing a change. Preserve coverage, negative
-controls, the artifact chain and the upstream pin. Interrupted attempts never
-establish successful completion. A measured sample alone cannot certify a
-future timeout ceiling.
+Setup runs from runner start to the first gate arm that actually started.
+If no arm started, `setup_s` and `dominant_arm` are null. The report ignores
+skipped steps and starts outside the job window, even if GitHub supplies
+both timestamps. A step that ran can take zero seconds at API resolution.
+The report shows each measured arm in seconds and separates gaps and teardown
+as `other_s`. Runtime excludes queue time. Minimum headroom is the workflow
+ceiling minus the slowest complete runtime and may be negative.
+
+For interrupted attempts, inspect `last_started_step` and `longest_timed_step`
+at the recorded job URL using each step number. These fields include setup
+and cleanup. A step with an end time retains its duration even if the job
+has no end time. If steps start in the same second, the higher step number
+identifies the later step. Unfinished steps keep a null `duration_s`.
+A null `arm` identifies a step outside the six gates. Check the runner logs
+before attributing a timeout to the longest timed step, since an unfinished
+step may have taken longer. Record the bottleneck and compare any proposed
+change on the same revision, toolchain and cache state. Preserve coverage,
+negative controls, the artifact chain and the upstream pin. Interrupted
+attempts never establish successful completion. A measured sample alone
+cannot certify a future timeout ceiling.

@@ -224,11 +224,19 @@ def lookup(ai_component: str) -> Correspondence:
     raise KeyError(f"no correspondence for active-inference component {ai_component!r}")
 
 
+def _markdown_cell(value: str) -> str:
+    """Keep literal pipes and multiline labels within one Markdown table cell."""
+    return " ".join(value.splitlines()).replace("\\", "\\\\").replace("|", "\\|")
+
+
 def markdown_table() -> str:
     """Render the correspondence table as GitHub-flavoured markdown."""
     header = "| Active inference | On-policy distillation | Shared formal object |\n"
     sep = "| --- | --- | --- |\n"
-    rows = "".join(f"| {r.ai_component} | {r.opd_counterpart} | {r.shared_object} |\n" for r in CORRESPONDENCES)
+    rows = "".join(
+        f"| {_markdown_cell(r.ai_component)} | {_markdown_cell(r.opd_counterpart)} | {_markdown_cell(r.shared_object)} |\n"
+        for r in CORRESPONDENCES
+    )
     return header + sep + rows
 
 

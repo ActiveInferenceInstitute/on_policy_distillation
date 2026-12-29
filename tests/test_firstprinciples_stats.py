@@ -42,6 +42,56 @@ def test_cohens_d_sign_and_validation() -> None:
         stats.cohens_d([1.0], [2.0, 3.0])
 
 
+@pytest.mark.parametrize("high,low", [(5.0, 3.0), (0.3, 0.1)])
+def test_cohens_d_distinguishes_separated_constants(high: float, low: float) -> None:
+    from gates.output_checks import _cohens_d_student_minus_teacher
+
+    a, b = [high] * 3, [low] * 3
+    assert stats.cohens_d(a, b) == float("inf")
+    assert stats.cohens_d(b, a) == float("-inf")
+    assert stats.cohens_d(b, b[:2]) == 0.0
+    assert _cohens_d_student_minus_teacher(a, b) is None
+    assert _cohens_d_student_minus_teacher(b, b) == 0.0
+
+
+def test_statistics_does_not_certify_unbounded_effect(tmp_path: Path) -> None:
+    import json
+
+    from manuscript.variables import generate_variables
+
+    payload = stats.build_payload([0.1] * 3, [0.3] * 3)
+    assert payload["ok"] is False
+    data = tmp_path / "output/data/firstprinciples"
+    data.mkdir(parents=True)
+    text = json.dumps(payload, allow_nan=False)
+    assert json.loads(text)["cohens_d_student_minus_teacher"] is None
+    (data / "statistics_demo.json").write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="no finite Cohen's d"):
+        generate_variables(tmp_path, require_analysis_outputs=False)
+    assert stats.cohens_d([2.0, 2.0, 2.0], [0.0, 1.0, 2.0]) == pytest.approx(2.0**0.5)
+
+
+@pytest.mark.parametrize("value", [None, True, "0.0", float("inf"), float("nan"), 10**400])
+def test_manuscript_requires_a_finite_numeric_effect_when_statistics_exist(tmp_path: Path, value) -> None:
+    import json
+
+    from manuscript.variables import generate_variables
+    from orchestration.analysis import write_parameter_sweep
+
+    data = write_parameter_sweep(tmp_path).parent / "firstprinciples"
+    data.mkdir(exist_ok=True)
+    artifact = data / "statistics_demo.json"
+    payload = stats.build_payload([0.1, 0.2, 0.3], [0.3, 0.4, 0.5])
+    if value is None:
+        del payload["cohens_d_student_minus_teacher"]
+    else:
+        payload["cohens_d_student_minus_teacher"] = value
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    for strict in (True, False):
+        with pytest.raises(ValueError, match="no finite Cohen's d"):
+            generate_variables(tmp_path, require_analysis_outputs=strict)
+
+
 def test_paired_tests_detect_consistent_difference() -> None:
     student = [0.34, 0.36, 0.31, 0.38, 0.33, 0.30]
     teacher = [0.21, 0.25, 0.19, 0.27, 0.23, 0.20]

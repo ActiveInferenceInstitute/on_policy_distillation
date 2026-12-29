@@ -81,3 +81,41 @@ def test_validate_outputs_gate_checks(project_root: Path) -> None:
     assert checks.get("si_summary_schema")
     assert checks.get("si_tmaze_model_matrices_schema")
     assert checks.get("pymdp_policy_posterior_grid_schema")
+
+
+@pytest.mark.parametrize("bad_count", [None, True, 3.5, "3", 2])
+def test_rollout_counts_must_be_explicit_integers(tmp_path: Path, bad_count: object) -> None:
+    from simulation.invariants import inv_actions_length_matches_steps, inv_trace_step_count_matches_summary
+
+    data = tmp_path / "output" / "data"
+    data.mkdir(parents=True)
+    summary = {"steps": 2, "actions": [0, 1, 2], "rollout_timestep_count": bad_count}
+    (data / "si_tmaze_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (data / "si_tmaze_trace.json").write_text(json.dumps({"steps": [{}, {}, {}]}), encoding="utf-8")
+    assert not inv_actions_length_matches_steps(tmp_path)
+    assert not inv_trace_step_count_matches_summary(tmp_path)
+
+
+@pytest.mark.parametrize("config", [{}, None, {"policy_len": False}, {"policy_len": 1.5}, {"policy_len": 2}])
+def test_policy_length_requires_explicit_matching_configuration(tmp_path: Path, config: object) -> None:
+    from simulation.invariants import inv_policy_len_matches_config
+
+    path = tmp_path / "output" / "data" / "si_tmaze_summary.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"policy_len": 1, "config": config}), encoding="utf-8")
+    assert not inv_policy_len_matches_config(tmp_path)
+
+
+@pytest.mark.requires_pymdp
+def test_matrix_evidence_matches_pinned_environment(tmp_path: Path) -> None:
+    from gates.output_checks import validate_outputs_selected_strict
+    from simulation.invariants import inv_model_matrices_full_tmaze
+    from simulation.pymdp_config import default_pymdp_config
+    from simulation.si_artifacts import model_matrices_payload
+
+    path = tmp_path / "output" / "data" / "si_tmaze_model_matrices.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(model_matrices_payload(default_pymdp_config())), encoding="utf-8")
+    assert inv_model_matrices_full_tmaze(tmp_path)
+    key = "si_tmaze_model_matrices_schema"
+    assert validate_outputs_selected_strict(tmp_path, {key}) == {key: True}

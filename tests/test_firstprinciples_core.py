@@ -178,6 +178,22 @@ def test_sdpg_signal_density_is_dense() -> None:
 # --------------------------------------------------------------------------- #
 # mapping + taxonomy
 # --------------------------------------------------------------------------- #
+def test_mapping_table_preserves_three_literal_cells_per_row() -> None:
+    import re
+
+    lines = mapping.markdown_table().splitlines()
+    assert len(lines) == len(mapping.CORRESPONDENCES) + 2
+    for line, row in zip(lines[2:], mapping.CORRESPONDENCES, strict=True):
+        cells = re.split(r"(?<!\\)\|", line)
+        assert cells[0] == cells[-1] == ""
+        assert [cell.strip().replace(r"\|", "|") for cell in cells[1:-1]] == [
+            row.ai_component,
+            row.opd_counterpart,
+            row.shared_object,
+        ]
+    assert mapping._markdown_cell("one\r\ntwo | three\nfour") == r"one two \| three four"
+
+
 def test_mapping_is_sound_and_queryable() -> None:
     assert mapping.validate_mapping() == []
     payload = mapping.build_payload()

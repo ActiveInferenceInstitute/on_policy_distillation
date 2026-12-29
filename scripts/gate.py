@@ -20,6 +20,7 @@ Arms
             clean checkout must run before `full` and `render`.
 ``render``  the canonical manuscript PDF (`scripts/render_pdf.py`); needs the
             `chain` arm's artifacts, pandoc, and xelatex.
+``real-identity``  optional Mathlib qualification against the analytical sweep.
 ``soak``    fail-closed validation of the local five-run test-isolation soak
             report (`output/reports/test_isolation_soak.json`); missing,
             incomplete, or red-chunk evidence fails.
@@ -68,7 +69,19 @@ CI_ARM_ORDER = ("lint", "docs", "gnn", "negative-controls", "chain", "full")
 #: Default local soak transcript validated by the `soak` arm (gitignored evidence).
 DEFAULT_SOAK_REPORT = PROJECT_ROOT / "output" / "reports" / "test_isolation_soak.json"
 #: Every selectable arm name.
-ARM_NAMES = ("lint", "fast", "full", "docs", "gnn", "negative-controls", "chain", "render", "soak", "all")
+ARM_NAMES = (
+    "lint",
+    "fast",
+    "full",
+    "docs",
+    "gnn",
+    "negative-controls",
+    "chain",
+    "render",
+    "real-identity",
+    "soak",
+    "all",
+)
 
 
 def _python() -> str:
@@ -140,6 +153,11 @@ def gnn_commands() -> list[list[str]]:
             "--no-cov",
         ],
     ]
+
+
+def real_identity_commands() -> list[list[str]]:
+    """Check the separate Mathlib package against existing analytical artifacts."""
+    return [[_python(), str(PROJECT_ROOT / "scripts" / "check_real_identity.py")]]
 
 
 def soak_commands(report_path: Path | None = None) -> list[list[str]]:
@@ -359,6 +377,7 @@ def run_arm(arm: str, *, soak_report: Path | None = None) -> int:
         "negative-controls": negative_control_commands,
         "chain": chain_commands,
         "render": render_commands,
+        "real-identity": real_identity_commands,
         "soak": lambda: soak_commands(soak_report),
     }[arm]()
     return run_commands(arm, commands)
@@ -385,6 +404,7 @@ def arm_table() -> list[str]:
         "negative-controls " + " | ".join(_display(cmd) for cmd in negative_control_commands()),
         "chain  " + " | ".join(_display(cmd) for cmd in chain_commands()),
         "render " + " | ".join(_display(cmd) for cmd in render_commands()),
+        "real-identity " + " | ".join(_display(cmd) for cmd in real_identity_commands()),
         "soak   " + " | ".join(_display(cmd) for cmd in soak_commands()),
         "all    " + ", ".join(CI_ARM_ORDER),
     ]
@@ -398,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         nargs="?",
         default="fast",
         choices=ARM_NAMES,
-        help="lint | fast | full | docs | gnn | negative-controls | chain | render | soak | all (default: fast)",
+        help=" | ".join(ARM_NAMES) + " (default: fast)",
     )
     parser.add_argument("--list", action="store_true", help="print each arm and the argv it runs")
     parser.add_argument(
