@@ -58,8 +58,8 @@ def test_blinding_the_cue_reopens_the_gap_nonvacuity() -> None:
 def test_validity_sweep_is_monotone_and_obeys_identity() -> None:
     prior_entropy = float(shannon_entropy(np.array([0.5, 0.5])))
     sweep = asel.validity_sweep()
-    assert sweep[0]["cue_validity"] == 0.5
-    assert sweep[-1]["cue_validity"] == 1.0
+    assert [row["cue_validity"] for row in sweep] == [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    assert asel.validity_sweep((0.5, 0.7, 1.0)) == [sweep[0], sweep[2], sweep[-1]]
     assert sweep[0]["residual_gap"] == pytest.approx(prior_entropy, abs=1e-12)
     assert sweep[-1]["residual_gap"] == pytest.approx(0.0, abs=1e-12)
     for i in range(len(sweep) - 1):
@@ -114,7 +114,37 @@ def test_validate_payload_catches_tampered_efe_selection() -> None:
     for p in payload["policies"]:
         if p["name"] == "commit_left":
             p["efe"] = -1.0
-    assert asel.validate_payload(payload)  # caught
+    assert any("efe_selected_policy" in issue for issue in asel.validate_payload(payload))
+
+
+def test_displayed_selection_must_match_the_derived_argmin() -> None:
+    payload = asel.build_payload()
+    del payload["efe_selected_policy"]
+    for damaged in (payload, {**payload, "efe_selected_policy": "commit_left"}):
+        assert any("efe_selected_policy" in issue for issue in asel.validate_payload(damaged))
+
+
+def test_validity_grid_must_be_complete_and_ordered_even_when_curves_are_unchanged() -> None:
+    payload = asel.build_payload()
+    rows = payload["validity_sweep"]
+    grid = [row["cue_validity"] for row in rows]
+    for values in (grid[::-1], [0.5, 0.6, 0.6, 0.8, 0.9, 1.0], [0.5, 0.6, 0.75, 0.8, 0.9, 1.0]):
+        damaged = [dict(row, cue_validity=v) for row, v in zip(rows, values, strict=True)]
+        issues = asel.validate_payload({**payload, "validity_sweep": damaged})
+        assert any("cue_validity" in issue for issue in issues)
+    for damaged in (rows[:2] + rows[3:], [*rows, rows[-1]]):
+        issues = asel.validate_payload({**payload, "validity_sweep": damaged})
+        assert any("validity_sweep" in issue for issue in issues)
+    del rows[2]["cue_validity"]
+    assert any("cue_validity" in issue for issue in asel.validate_payload(payload))
+
+
+def test_sweep_values_are_bound_to_their_cue_validity() -> None:
+    payload = asel.build_payload()
+    rows = payload["validity_sweep"]
+    # Preserve monotonicity, endpoint separation and the entropy sum while moving a point.
+    rows[2] = {**rows[1], "cue_validity": rows[2]["cue_validity"]}
+    assert any("validity_sweep values" in issue for issue in asel.validate_payload(payload))
 
 
 def test_validate_payload_rejects_malformed() -> None:
@@ -131,6 +161,61 @@ def test_policy_posterior_uniform_at_zero_and_concentrates() -> None:
     assert asel.policy_posterior(efe, 5.0)[0] > asel.policy_posterior(efe, 1.0)[0]
     with pytest.raises(ValueError):
         asel.policy_posterior(efe, -1.0)
+
+
+def test_policy_posterior_with_forbidden_outcome() -> None:
+    forbidden = asel.RolloutPolicy("forbidden", ((0.9, 0.1), (0.1, 0.9)), (1.0, 0.0))
+    score = asel.score_policy(forbidden)
+    assert score.efe == np.inf
+    with np.errstate(invalid="raise"):
+        assert asel.policy_posterior([0.0, score.efe], 0.0) == [0.5, 0.5]
+        assert asel.policy_posterior([0.0, score.efe], 1.0) == [1.0, 0.0]
+        with pytest.raises(ValueError, match="finite EFE"):
+            asel.policy_posterior([score.efe], 1.0)
+        with pytest.raises(ValueError, match="nonempty"):
+            asel.policy_posterior([np.nan], 1.0)
+
+
+@pytest.mark.parametrize("gamma", [np.nan, np.inf, -np.inf, True])
+def test_policy_posterior_requires_finite_precision(gamma: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        asel.policy_posterior([0.0, 1.0], gamma)
+
+
+@pytest.mark.parametrize(
+    "section, field, value",
+    [
+        ("policies", "efe", None),
+        ("policies", "efe", -np.inf),
+        ("policies", "pragmatic_value", "bad"),
+        ("policies", "residual_gap", 10**400),
+        ("validity_sweep", "epistemic_value", np.nan),
+        ("validity_sweep", "cue_validity", None),
+        ("validity_sweep", "cue_validity", True),
+        ("validity_sweep", "cue_validity", "1.0"),
+        ("validity_sweep", "cue_validity", np.nan),
+        ("validity_sweep", "cue_validity", np.inf),
+        ("validity_sweep", "cue_validity", 10**400),
+        ("precision_sweep", "gamma", np.inf),
+        ("precision_sweep", "gamma", -1.0),
+        ("precision_sweep", "gamma", False),
+        ("precision_sweep", "q_cue", "0.25"),
+        ("precision_sweep", "q_cue", np.nan),
+        ("precision_sweep", "q_cue", 1.0000000001),
+    ],
+)
+def test_bad_policy_numbers_are_failed_checks(section, field, value) -> None:
+    payload = asel.build_payload()
+    payload[section][-1][field] = value
+    assert asel.validate_payload(payload)
+
+
+def test_precision_rows_must_cover_the_declared_grid() -> None:
+    payload = asel.build_payload()
+    payload["precision_gammas"].pop()
+    assert asel.validate_payload(payload)
+    payload["precision_sweep"].pop()
+    assert asel.validate_payload(payload)
 
 
 def test_precision_sweep_monotone_onto_cue() -> None:

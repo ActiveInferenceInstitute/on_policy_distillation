@@ -36,6 +36,12 @@ _CANONICAL_OUTPUT_CHECKS = {
     "release_attestation_schema": "release_attestation",
 }
 
+_TMAZE_CHECKS = {
+    "si_trace_present",
+    "si_summary_schema",
+    "si_tmaze_model_matrices_schema",
+}
+
 SUPPORTED_SELECTED_OUTPUT_CHECKS = {
     *(str(Path(rel).as_posix()) for rel in REQUIRED_OUTPUTS),
     *_CANONICAL_OUTPUT_CHECKS,
@@ -46,9 +52,7 @@ SUPPORTED_SELECTED_OUTPUT_CHECKS = {
     "si_invariants_all_pass",
     "invariants_all_pass",
     "simulation_invariants_all_pass",
-    "si_trace_present",
-    "si_summary_schema",
-    "si_tmaze_model_matrices_schema",
+    *_TMAZE_CHECKS,
     "pymdp_policy_posterior_grid_schema",
     "figure_output_integrity",
     "figure_source_map_schema",
@@ -143,6 +147,8 @@ def _summary_matches_series(summary: object, series: list[float]) -> bool:
 def _cohens_d_student_minus_teacher(student: list[float], teacher: list[float]) -> float | None:
     if len(student) < 2 or len(teacher) < 2:
         return None
+    if min(student) == max(student) and min(teacher) == max(teacher):
+        return 0.0 if student[0] == teacher[0] else None
     student_mean = sum(student) / len(student)
     teacher_mean = sum(teacher) / len(teacher)
     student_var = sum((value - student_mean) ** 2 for value in student) / (len(student) - 1)
@@ -152,7 +158,7 @@ def _cohens_d_student_minus_teacher(student: list[float], teacher: list[float]) 
     )
     pooled_sd = math.sqrt(pooled_var)
     if pooled_sd == 0.0:
-        return 0.0
+        return None
     return (student_mean - teacher_mean) / pooled_sd
 
 
@@ -1047,6 +1053,44 @@ def validate_output_payloads(
     return checks
 
 
+def _tmaze_checks(root: Path, selected: set[str]) -> dict[str, bool]:
+    """Use the same T-maze evidence checks in the full and selected gates."""
+    if not selected.intersection(_TMAZE_CHECKS):
+        return {}
+    from simulation.invariants import actions_length_matches_steps, model_matrices_full_tmaze, policy_len_matches_config
+
+    data = root / "output" / "data"
+    checks = {}
+    if "si_trace_present" in selected or "si_summary_schema" in selected:
+        summary = _read_json(data / "si_tmaze_summary.json")
+        valid_count = actions_length_matches_steps(summary)
+        if "si_trace_present" in selected:
+            trace_steps = _read_json(data / "si_tmaze_trace.json").get("steps")
+            checks["si_trace_present"] = (
+                valid_count and isinstance(trace_steps, list) and len(trace_steps) == summary["rollout_timestep_count"]
+            )
+        if "si_summary_schema" in selected:
+            checks["si_summary_schema"] = (
+                summary.get("schema") == "template_active_inference.si_tmaze_summary.v2"
+                and valid_count
+                and policy_len_matches_config(summary)
+                and _as_float(summary.get("mean_belief_entropy"), -1.0) >= 0.0
+                and summary.get("planner") == "sophisticated_inference"
+                and summary.get("profile") == "full_tmaze_sophisticated_inference"
+                and summary.get("tree_available") is True
+                and bool(summary.get("q_pi_by_step"))
+                and bool(summary.get("action_probabilities"))
+                and set((summary.get("observations_by_modality") or {})) == {"location", "outcome", "cue"}
+                and all(abs(float(sum(row)) - 1.0) <= 1e-6 for row in summary.get("q_pi_by_step") or [])
+                and "mode" not in summary
+            )
+    if "si_tmaze_model_matrices_schema" in selected:
+        checks["si_tmaze_model_matrices_schema"] = model_matrices_full_tmaze(
+            _read_json(data / "si_tmaze_model_matrices.json")
+        )
+    return checks
+
+
 def _validate_outputs_selected(
     root: Path, selected: set[str], payloads: dict[str, dict] | None = None, *, require_observations: bool = True
 ) -> dict[str, bool]:
@@ -1109,41 +1153,7 @@ def _validate_outputs_selected(
             sim = inv.get("simulation")
             checks["simulation_invariants_all_pass"] = bool(sim) and all(bool(v) for v in sim.values())
 
-    if "si_trace_present" in selected or "si_summary_schema" in selected:
-        summary = _read_json(root / "output" / "data" / "si_tmaze_summary.json")
-        trace = _read_json(root / "output" / "data" / "si_tmaze_trace.json")
-        steps = int(summary.get("steps", 0))
-        rollout_timestep_count = int(summary.get("rollout_timestep_count", 0) or 0)
-        trace_steps = trace.get("steps") or []
-        if "si_trace_present" in selected:
-            checks["si_trace_present"] = len(trace_steps) == rollout_timestep_count and steps >= 1
-        if "si_summary_schema" in selected:
-            checks["si_summary_schema"] = (
-                summary.get("schema") == "template_active_inference.si_tmaze_summary.v2"
-                and steps >= 1
-                and rollout_timestep_count == steps + 1
-                and float(summary.get("mean_belief_entropy", -1.0)) >= 0.0
-                and summary.get("planner") == "sophisticated_inference"
-                and summary.get("profile") == "full_tmaze_sophisticated_inference"
-                and summary.get("tree_available") is True
-                and bool(summary.get("q_pi_by_step"))
-                and bool(summary.get("action_probabilities"))
-                and set((summary.get("observations_by_modality") or {})) == {"location", "outcome", "cue"}
-                and all(abs(float(sum(row)) - 1.0) <= 1e-6 for row in summary.get("q_pi_by_step") or [])
-                and "config" in summary
-                and "mode" not in summary
-            )
-
-    if "si_tmaze_model_matrices_schema" in selected:
-        matrices = _read_json(root / "output" / "data" / "si_tmaze_model_matrices.json")
-        checks["si_tmaze_model_matrices_schema"] = (
-            matrices.get("schema") == "template_active_inference.si_tmaze_model_matrices.v1"
-            and matrices.get("A_shapes") == [[5, 5], [3, 5, 2], [3, 5, 2]]
-            and matrices.get("B_shapes") == [[5, 5, 5], [2, 2, 1]]
-            and matrices.get("dependencies", {}).get("A") == [[0], [0, 1], [0, 1]]
-            and matrices.get("dependencies", {}).get("B") == [[0], [1]]
-            and all(check.get("normalized") is True for check in matrices.get("normalization_checks") or [])
-        )
+    checks.update(_tmaze_checks(root, selected))
 
     if "pymdp_policy_posterior_grid_schema" in selected:
         checks["pymdp_policy_posterior_grid_schema"] = _policy_posterior_grid_ok(
@@ -1198,6 +1208,11 @@ def _validate_outputs_selected(
     if "firstprinciples_active_selection_schema" in selected:
         checks["firstprinciples_active_selection_schema"] = _firstprinciples_active_selection_ok(
             _read_json(root / "output" / "data" / "firstprinciples" / "active_selection_demo.json")
+        )
+
+    if "firstprinciples_si_bridge_schema" in selected:
+        checks["firstprinciples_si_bridge_schema"] = _firstprinciples_si_bridge_ok(
+            _read_json(root / "output" / "data" / "firstprinciples" / "si_bridge_demo.json")
         )
 
     if "firstprinciples_benchmark_table_present" in selected:
@@ -1307,8 +1322,6 @@ def _validate_outputs_full(project_root: Path, *, require_observations: bool = T
     checks = {str(p.relative_to(root)): p.exists() for p in required}
 
     summary_path = root / "output" / "data" / "si_tmaze_summary.json"
-    trace_path = root / "output" / "data" / "si_tmaze_trace.json"
-    matrices_path = root / "output" / "data" / "si_tmaze_model_matrices.json"
     si_inv_path = root / "output" / "reports" / "si_invariants.json"
     si_summary_present = summary_path.exists()
     if si_summary_present and not si_inv_path.exists():
@@ -1327,38 +1340,7 @@ def _validate_outputs_full(project_root: Path, *, require_observations: bool = T
         if sim:
             checks["simulation_invariants_all_pass"] = all(sim.values())
 
-    if summary_path.exists() and trace_path.exists():
-        summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        trace = json.loads(trace_path.read_text(encoding="utf-8"))
-        steps = int(summary.get("steps", 0))
-        rollout_timestep_count = int(summary.get("rollout_timestep_count", 0) or 0)
-        trace_steps = trace.get("steps") or []
-        checks["si_trace_present"] = len(trace_steps) == rollout_timestep_count and steps >= 1
-        checks["si_summary_schema"] = (
-            summary.get("schema") == "template_active_inference.si_tmaze_summary.v2"
-            and steps >= 1
-            and rollout_timestep_count == steps + 1
-            and float(summary.get("mean_belief_entropy", -1.0)) >= 0.0
-            and summary.get("planner") == "sophisticated_inference"
-            and summary.get("profile") == "full_tmaze_sophisticated_inference"
-            and summary.get("tree_available") is True
-            and bool(summary.get("q_pi_by_step"))
-            and bool(summary.get("action_probabilities"))
-            and set((summary.get("observations_by_modality") or {})) == {"location", "outcome", "cue"}
-            and all(abs(float(sum(row)) - 1.0) <= 1e-6 for row in summary.get("q_pi_by_step") or [])
-            and "config" in summary
-            and "mode" not in summary
-        )
-    if matrices_path.exists():
-        matrices = json.loads(matrices_path.read_text(encoding="utf-8"))
-        checks["si_tmaze_model_matrices_schema"] = (
-            matrices.get("schema") == "template_active_inference.si_tmaze_model_matrices.v1"
-            and matrices.get("A_shapes") == [[5, 5], [3, 5, 2], [3, 5, 2]]
-            and matrices.get("B_shapes") == [[5, 5, 5], [2, 2, 1]]
-            and matrices.get("dependencies", {}).get("A") == [[0], [0, 1], [0, 1]]
-            and matrices.get("dependencies", {}).get("B") == [[0], [1]]
-            and all(check.get("normalized") is True for check in matrices.get("normalization_checks") or [])
-        )
+    checks.update(_tmaze_checks(root, _TMAZE_CHECKS))
 
     comparison_path = root / "output" / "data" / "si_policy_comparison.json"
     if comparison_path.exists():

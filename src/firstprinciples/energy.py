@@ -65,11 +65,6 @@ __all__ = [
 ]
 
 
-def _safe_log(p: ArrayF) -> ArrayF:
-    pa = np.asarray(p, dtype=np.float64)
-    return np.log(np.where(pa > 0.0, pa, _LOG_FLOOR))
-
-
 def _values_agree(values: list[float], tol: float = 1e-9) -> bool:
     """True if all values are pairwise close, or all are the same infinity."""
     import math
@@ -206,7 +201,8 @@ def efe_epistemic_pragmatic(q_s: ArrayF, model: GenerativeModel) -> tuple[float,
 
     Epistemic value is the expected information gain (the mutual information
     between hidden states and predicted observations); pragmatic value is the
-    expected log preference of predicted observations.
+    expected log preference of predicted observations. Positive mass on a
+    forbidden outcome gives pragmatic value -inf and expected free energy +inf.
     """
     qa = normalize(q_s)
     q_o = predicted_observations(qa, model)
@@ -219,7 +215,7 @@ def efe_epistemic_pragmatic(q_s: ArrayF, model: GenerativeModel) -> tuple[float,
         q_s_given_o = qa * model.likelihood[:, o]
         q_s_given_o = q_s_given_o / q_s_given_o.sum()
         epistemic += float(q_o[o]) * kl_divergence(q_s_given_o, qa)
-    pragmatic = float(np.sum(q_o * _safe_log(pref)))
+    pragmatic = _expected_log(q_o, pref)
     g = -(epistemic + pragmatic)
     return g, epistemic, pragmatic
 

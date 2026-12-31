@@ -16,15 +16,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = PROJECT_ROOT / "output" / "reports" / "test_isolation_soak.json"
+MIN_COMPLETE_RUNS = 5
+FAILED_CHUNKS_RE = re.compile(r"^FAIL: chunk\(s\) \[([0-9, ]+)\] did not exit clean$", re.MULTILINE)
 TOTAL_RE = re.compile(
     r"^TOTAL: (?P<passed>\d+) passed, (?P<failed>\d+) failed, "
     r"(?P<skipped>\d+) skipped across (?P<chunks>\d+) chunks$"
@@ -42,6 +47,15 @@ def parse_total_line(text: str) -> dict[str, Any] | None:
             data["summary"] = line.strip()
             return data
     return None
+
+
+def _totals_agree(text: str, summary: str) -> bool:
+    """Every retained runner total must be well formed and agree with the row."""
+    return all(
+        TOTAL_RE.fullmatch(line.strip()) and line.strip() == summary
+        for line in text.splitlines()
+        if line.strip().startswith("TOTAL:")
+    )
 
 
 def tail_lines(text: str, limit: int) -> list[str]:
@@ -63,7 +77,9 @@ def _unique_preserve_order(values: list[Any]) -> list[Any]:
 
 
 def _failure_diagnostics_from_text(text: str) -> dict[str, Any]:
-    failed_chunk_ids: list[int] = []
+    # A long failure tail can push the original EXIT line out of the
+    # transcript. The chunk runner also emits a bounded final list of IDs.
+    failed_chunk_ids = [int(n) for ids in FAILED_CHUNKS_RE.findall(text) for n in re.findall(r"\d+", ids)]
     for match in CHUNK_RE.finditer(text):
         marker = match.group("marker").strip().lower()
         if marker != "ok":
@@ -107,7 +123,7 @@ def build_report(rows: list[dict[str, Any]], *, required_runs: int) -> dict[str,
     """Build the durable JSON report from per-run rows."""
     max_consecutive, trailing_consecutive = _consecutive_counts(rows)
     all_runs_green = bool(rows) and all(row.get("ok") is True for row in rows)
-    complete_soak = len(rows) >= required_runs and max_consecutive >= required_runs and all_runs_green
+    complete_soak = max_consecutive >= max(MIN_COMPLETE_RUNS, required_runs) and all_runs_green
     seed_sequence = [row.get("shuffle_seed") for row in rows]
     failed_chunk_ids = sorted(
         {
@@ -138,15 +154,37 @@ def build_report(rows: list[dict[str, Any]], *, required_runs: int) -> dict[str,
         "diagnostics_complete": diagnostics_complete,
         "complete_soak": complete_soak,
         "ok": all_runs_green,
-        "rows": rows,
+        "rows": list(rows),
     }
 
 
-def write_report(rows: list[dict[str, Any]], *, required_runs: int, output_path: Path) -> dict[str, Any]:
-    """Write the current transcript so red or interrupted soaks keep evidence."""
+def write_report(
+    rows: list[dict[str, Any]], *, required_runs: int, output_path: Path, previous: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Publish a complete snapshot, keeping the last session's transcript intact."""
     report = build_report(rows, required_runs=required_runs)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    content = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    if output_path.is_symlink() or (output_path.exists() and not output_path.is_file()):
+        raise ValueError("soak output must be a regular file")
+    stream = tempfile.NamedTemporaryFile(dir=output_path.parent, delete=False)
+    pending = Path(stream.name)
+    try:
+        with stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if previous is not None:
+            expected = json.dumps(previous, indent=2, sort_keys=True, allow_nan=False) + "\n"
+            if output_path.read_bytes() != expected.encode("utf-8"):
+                raise ValueError("soak transcript changed between runs")
+        elif output_path.exists():
+            backup = output_path.with_name(f"{output_path.name}.{uuid4().hex}.previous")
+            os.link(output_path, backup, follow_symlinks=False)
+            print(f"Prior soak transcript preserved at {backup}", flush=True)
+        pending.replace(output_path)
+    finally:
+        pending.unlink(missing_ok=True)
     return report
 
 
@@ -166,11 +204,11 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
             issues.append("every row must be an object")
 
     required_runs = report.get("required_runs")
-    if not isinstance(required_runs, int) or required_runs <= 0:
+    if type(required_runs) is not int or required_runs <= 0:
         issues.append("required_runs must be a positive integer")
         required_runs = 1
 
-    if report.get("run_count") != len(rows):
+    if type(report.get("run_count")) is not int or report["run_count"] != len(rows):
         issues.append("run_count does not match rows length")
 
     expected_seed_sequence: list[int] = []
@@ -179,17 +217,30 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
     diagnostics_complete = True
 
     for index, row in enumerate(rows, start=1):
-        if row.get("run_index") != index:
+        if type(row.get("run_index")) is not int or row["run_index"] != index:
             issues.append(f"row {index} has non-sequential run_index")
 
         shuffle_seed = row.get("shuffle_seed")
-        if not isinstance(shuffle_seed, int):
+        if type(shuffle_seed) is not int:
             issues.append(f"row {index} shuffle_seed must be an integer")
         else:
             expected_seed_sequence.append(shuffle_seed)
 
+        # Older v1 summaries may omit argv. When retained, it must agree
+        # with the seed claimed for this run.
+        if "command" in row:
+            command = row["command"]
+            if (
+                not isinstance(command, list)
+                or not all(isinstance(arg, str) for arg in command)
+                or command.count("--shuffle-seed") != 1
+                or any(arg.startswith("--shuffle-seed=") for arg in command)
+                or command[command.index("--shuffle-seed") + 1 :][:1] != [str(shuffle_seed)]
+            ):
+                issues.append(f"row {index} command disagrees with shuffle_seed")
+
         returncode = row.get("returncode")
-        if not isinstance(returncode, int):
+        if type(returncode) is not int:
             issues.append(f"row {index} returncode must be an integer")
             returncode = 1
 
@@ -200,12 +251,14 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
 
         for key in ("passed", "failed", "skipped", "chunk_count"):
             value = row.get(key)
-            if not isinstance(value, int) or value < 0:
+            if type(value) is not int or value < 0:
                 issues.append(f"row {index} {key} must be a non-negative integer")
 
         summary = str(row.get("summary", ""))
         parsed_summary = parse_total_line(summary)
-        if summary.startswith("TOTAL") and parsed_summary is None:
+        if ok and not TOTAL_RE.fullmatch(summary):
+            issues.append(f"row {index} needs a complete TOTAL summary")
+        elif summary.startswith("TOTAL") and parsed_summary is None:
             issues.append(f"row {index} summary is malformed")
         if parsed_summary:
             if row.get("passed") != parsed_summary["passed"]:
@@ -217,17 +270,34 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
             if row.get("chunk_count") != parsed_summary["chunks"]:
                 issues.append(f"row {index} chunk_count disagrees with parsed summary")
 
-        if ok and (returncode != 0 or row.get("failed") != 0 or int(row.get("passed", 0) or 0) <= 0):
+        if ok and (
+            returncode != 0
+            or row.get("failed") != 0
+            or not parsed_summary
+            or parsed_summary["passed"] <= 0
+            or parsed_summary["chunks"] <= 0
+        ):
             issues.append(f"row {index} is marked ok but counts/returncode are not green")
         if not ok and returncode == 0 and row.get("failed") == 0:
             issues.append(f"row {index} is marked red without a failing returncode or failed test count")
 
+        if any(
+            not isinstance(row.get(key, []), list) or not all(isinstance(line, str) for line in row.get(key, []))
+            for key in ("stdout_tail", "stderr_tail")
+        ):
+            issues.append(f"row {index} malformed diagnostic tail")
+            continue
+        for key in ("stdout_tail", "stderr_tail"):
+            if not _totals_agree("\n".join(row.get(key, [])), summary):
+                issues.append(f"row {index} {key} contains a malformed or conflicting TOTAL")
         recomputed = attach_failure_diagnostics(dict(row))
+        if ok and (recomputed["failed_chunk_ids"] or recomputed["failed_tests"]):
+            issues.append(f"row {index} is marked ok despite failure diagnostics")
         if row.get("failed_chunk_ids") != recomputed["failed_chunk_ids"]:
             issues.append(f"row {index} failed_chunk_ids disagree with diagnostic tail")
         if row.get("failed_tests") != recomputed["failed_tests"]:
             issues.append(f"row {index} failed_tests disagree with diagnostic tail")
-        if row.get("diagnostics_complete") != recomputed["diagnostics_complete"]:
+        if row.get("diagnostics_complete") is not recomputed["diagnostics_complete"]:
             issues.append(f"row {index} diagnostics_complete is stale or incorrect")
         if row.get("diagnostics_complete") is not True:
             diagnostics_complete = False
@@ -251,12 +321,12 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
         issues.append(f"failed chunk ids present: {sorted(expected_failed_chunk_ids)}")
     if report.get("failed_tests") != _unique_preserve_order(expected_failed_tests):
         issues.append("failed_tests does not match row diagnostics")
-    if report.get("diagnostics_complete") != diagnostics_complete:
+    if report.get("diagnostics_complete") is not diagnostics_complete:
         issues.append("diagnostics_complete does not match row diagnostics")
 
     max_consecutive, trailing_consecutive = _consecutive_counts(rows)
     all_runs_green = bool(rows) and all(row.get("ok") is True for row in rows)
-    complete_soak = len(rows) >= required_runs and max_consecutive >= required_runs and all_runs_green
+    complete_soak = max_consecutive >= max(MIN_COMPLETE_RUNS, required_runs) and all_runs_green
     expected_fields = {
         "all_runs_green": all_runs_green,
         "max_consecutive_green_count": max_consecutive,
@@ -265,7 +335,7 @@ def validate_report_payload(report: dict[str, Any], *, require_complete: bool = 
         "ok": all_runs_green,
     }
     for key, expected in expected_fields.items():
-        if report.get(key) != expected:
+        if type(report.get(key)) is not type(expected) or report[key] != expected:
             issues.append(f"{key} is {report.get(key)!r}; expected {expected!r}")
 
     if require_complete and not complete_soak:
@@ -303,7 +373,13 @@ def _run_once(
     duration_seconds = round(time.monotonic() - started, 3)
     output = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
     totals = parse_total_line(output) or {}
-    ok = proc.returncode == 0 and totals.get("failed") == 0 and bool(totals.get("passed"))
+    ok = (
+        proc.returncode == 0
+        and totals.get("failed") == 0
+        and bool(totals.get("passed"))
+        and bool(totals.get("chunks"))
+        and _totals_agree(output, totals["summary"])
+    )
     row: dict[str, Any] = {
         "run_index": run_index,
         "shuffle_seed": shuffle_seed,
@@ -327,7 +403,12 @@ def _run_once(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=5, help="number of consecutive chunked runs to execute")
-    parser.add_argument("--required-runs", type=int, default=5, help="green run count required for complete_soak")
+    parser.add_argument(
+        "--required-runs",
+        type=int,
+        default=MIN_COMPLETE_RUNS,
+        help="green run target (completion requires at least five)",
+    )
     parser.add_argument("--seed-base", type=int, default=61300, help="first deterministic shuffle seed")
     parser.add_argument("--chunk-size", type=int, default=6, help="test files per chunked subprocess")
     parser.add_argument("--timeout", type=int, default=900, help="per-test pytest-timeout value")
@@ -387,7 +468,11 @@ def main(argv: list[str] | None = None) -> int:
             failure_tail_lines=args.failure_tail_lines,
         )
         rows.append(row)
-        report = write_report(rows, required_runs=args.required_runs, output_path=output_path)
+        try:
+            report = write_report(rows, required_runs=args.required_runs, output_path=output_path, previous=report)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: could not publish {output_path}: {exc}", file=sys.stderr)
+            return 1
         marker = "ok" if row["ok"] else f"EXIT {row['returncode']}"
         print(f"soak run {run_index}/{args.runs} [{marker}]: {row['summary']}", flush=True)
         if args.stop_on_failure and not row["ok"]:
@@ -401,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     elif report["all_runs_green"]:
         print(
             "PARTIAL: all executed runs were green, but fewer than "
-            f"{args.required_runs} consecutive runs were recorded",
+            f"{max(args.required_runs, MIN_COMPLETE_RUNS)} consecutive runs were recorded",
             flush=True,
         )
     else:

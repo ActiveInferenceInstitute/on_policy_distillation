@@ -54,6 +54,7 @@ energy is computed by :func:`firstprinciples.energy.efe_epistemic_pragmatic`
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 import numpy as np
 from numpy.typing import NDArray
@@ -72,6 +73,8 @@ SCHEMA = "firstprinciples.active_selection_demo.v1"
 _RESIDUAL_TOL = 1e-9
 # Margin separating the cue from epistemically blind policies in the controls.
 _GAP_MARGIN = 1e-3
+
+_CUE_VALIDITIES = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 
 # Precision (inverse-temperature) grid for the active-inference policy posterior
 # q(pi) = softmax(-gamma * G(pi)). gamma=0 is uniform; gamma -> inf concentrates
@@ -231,7 +234,7 @@ def _symmetric_cue(validity: float) -> RolloutPolicy:
     )
 
 
-def validity_sweep(validities: tuple[float, ...] = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)) -> list[dict[str, float]]:
+def validity_sweep(validities: tuple[float, ...] = _CUE_VALIDITIES) -> list[dict[str, float]]:
     """Graded cue diagnosticity: residual = H(r) - epistemic across validities.
 
     Shows the ``gap_closed = epistemic`` identity is not a single-point artefact:
@@ -259,9 +262,15 @@ def policy_posterior(efe_values: list[float], gamma: float) -> list[float]:
     policies, and ``gamma -> inf`` puts all mass on the unique EFE argmin (mass
     splits evenly across ties). Numerically stable (subtracts the min EFE).
     """
-    if gamma < 0.0:
-        raise ValueError("gamma (precision) must be non-negative")
+    if isinstance(gamma, bool) or not math.isfinite(gamma) or gamma < 0.0:
+        raise ValueError("gamma (precision) must be finite and non-negative")
     g = np.asarray(efe_values, dtype=np.float64)
+    if g.ndim != 1 or not g.size or np.any(np.isnan(g) | np.isneginf(g)):
+        raise ValueError("expected a nonempty list of finite or positive-infinite EFE values")
+    if gamma == 0.0:
+        return [1.0 / g.size] * g.size  # uniform by definition, even with forbidden outcomes
+    if not np.isfinite(g).any():
+        raise ValueError("positive precision requires a policy with finite EFE")
     logits = -gamma * (g - g.min())
     weights = np.exp(logits - logits.max())
     total = float(weights.sum())
@@ -413,6 +422,13 @@ def build_payload() -> dict[str, object]:
     }
 
 
+def _finite_number(value: object) -> float:
+    """Require a finite JSON number, excluding booleans and numeric-looking strings."""
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("expected a finite number")
+    return float(value)
+
+
 def validate_payload(payload: dict[str, object]) -> list[str]:
     """Re-derive the active-selection certificate from the rows; return issues.
 
@@ -424,49 +440,71 @@ def validate_payload(payload: dict[str, object]) -> list[str]:
     flag to AGREE with the re-derived verdict. A mutated row left under a true
     ``ok`` therefore surfaces as a non-empty issue list. Empty list == valid.
     """
-    issues: list[str] = []
     if not isinstance(payload, dict):
         return ["payload is not a dict"]
+    try:
+        return _validate_rows(payload)
+    except (KeyError, TypeError, ValueError, OverflowError, FloatingPointError) as exc:
+        return [f"malformed policy evidence: {exc}"]
+
+
+def _validate_rows(payload: dict) -> list[str]:
+    """Validate the finite canonical menu, its controls and its entire precision grid."""
+    issues: list[str] = []
     if payload.get("schema") != SCHEMA:
         issues.append("schema mismatch")
     policies = payload.get("policies") or []
     if not isinstance(policies, list) or len(policies) < 4:
         return [*issues, "expected >=4 policy rows"]
-    try:
-        prior_entropy = float(payload.get("prior_entropy_nats"))  # type: ignore[arg-type]
-        tol = float(payload.get("residual_tolerance", _RESIDUAL_TOL))  # type: ignore[arg-type]
-        names = [str(p["name"]) for p in policies]
-        residual = {str(p["name"]): float(p["residual_gap"]) for p in policies}
-        epistemic = {str(p["name"]): float(p["epistemic_value"]) for p in policies}
-    except (KeyError, TypeError, ValueError) as exc:
-        return [*issues, f"malformed policy rows: {exc}"]
+    prior_entropy = _finite_number(payload["prior_entropy_nats"])
+    if _finite_number(payload["residual_tolerance"]) != _RESIDUAL_TOL:
+        issues.append("incorrect residual tolerance")
+    names = [p["name"] for p in policies]
+    if not all(isinstance(name, str) and name for name in names) or len(set(names)) != len(names) or "cue" not in names:
+        return [*issues, "expected distinct policy names including cue"]
+    residual = {p["name"]: _finite_number(p["residual_gap"]) for p in policies}
+    epistemic = {p["name"]: _finite_number(p["epistemic_value"]) for p in policies}
+    pragmatic = {p["name"]: _finite_number(p["pragmatic_value"]) for p in policies}
+    efe = {p["name"]: _finite_number(p["efe"]) for p in policies}
 
     # gap_closed = H(r) - E_o[H(r|o)] = epistemic, re-derived per row.
     for name in names:
         if abs((prior_entropy - residual[name]) - epistemic[name]) > 1e-9:
             issues.append(f"gap_closed!=epistemic identity violated for {name}")
+        if abs(efe[name] + epistemic[name] + pragmatic[name]) > 1e-9:
+            issues.append(f"EFE disagrees with its decomposition for {name}")
 
     # EFE selection = argmin EFE; must be cue and must close the gap.
-    efe_pick = min(policies, key=lambda p: (float(p["efe"]), str(p["name"])))
-    if str(efe_pick["name"]) != "cue":
+    efe_pick = min(names, key=lambda name: (efe[name], name))
+    if payload.get("efe_selected_policy") != efe_pick:
+        issues.append("stored efe_selected_policy disagrees with the EFE argmin")
+    if efe_pick != "cue":
         issues.append("EFE selection is not cue")
-    if float(efe_pick["residual_gap"]) >= tol:
+    if residual[efe_pick] >= _RESIDUAL_TOL:
         issues.append("EFE-selected policy does not close the residual gap")
 
     # Pragmatic-only control = argmax pragmatic; must avoid cue and keep residual.
-    prag_pick = sorted(policies, key=lambda p: (-float(p["pragmatic_value"]), str(p["name"])))[0]
-    if str(prag_pick["name"]) == "cue":
+    prag_pick = min(names, key=lambda name: (-pragmatic[name], name))
+    if prag_pick == "cue":
         issues.append("pragmatic-only control selected cue")
-    if float(prag_pick["residual_gap"]) <= float(efe_pick["residual_gap"]) + _GAP_MARGIN:
+    if residual[prag_pick] <= residual[efe_pick] + _GAP_MARGIN:
         issues.append("pragmatic-only control did not keep a larger residual")
 
-    # Validity sweep monotone + strictly separated, re-derived from its rows.
-    sweep = payload.get("validity_sweep") or []
-    if not isinstance(sweep, list) or len(sweep) < 2:
-        issues.append("validity_sweep missing or too short")
+    # A monotone curve alone cannot establish which cue validities were plotted.
+    sweep = payload.get("validity_sweep")
+    if not isinstance(sweep, list) or len(sweep) != len(_CUE_VALIDITIES):
+        issues.append("validity_sweep must cover the full cue validity grid")
     else:
-        eps_seq = [float(r["epistemic_value"]) for r in sweep]
-        res_seq = [float(r["residual_gap"]) for r in sweep]
+        validities = tuple(_finite_number(r["cue_validity"]) for r in sweep)
+        if validities != _CUE_VALIDITIES:
+            issues.append("validity_sweep cue_validity values disagree with the ordered grid")
+        eps_seq = [_finite_number(r["epistemic_value"]) for r in sweep]
+        res_seq = [_finite_number(r["residual_gap"]) for r in sweep]
+        # With a flat prior the two symmetric cue posteriors have the same entropy.
+        for v, eps, res in zip(_CUE_VALIDITIES, eps_seq, res_seq, strict=True):
+            expected = shannon_entropy(np.array([v, 1.0 - v], dtype=np.float64))
+            if abs(res - expected) > 1e-12 or abs(eps - (prior_entropy - expected)) > 1e-12:
+                issues.append(f"validity_sweep values disagree with the cue at validity {v}")
         if any(eps_seq[i] > eps_seq[i + 1] + 1e-12 for i in range(len(eps_seq) - 1)):
             issues.append("sweep epistemic not monotone non-decreasing")
         if any(res_seq[i] < res_seq[i + 1] - 1e-12 for i in range(len(res_seq) - 1)):
@@ -475,10 +513,9 @@ def validate_payload(payload: dict[str, object]) -> list[str]:
             issues.append("sweep endpoints not strictly separated")
 
     # Blinding control: a blinded cue must reopen the gap above the live cue.
-    if "cue" in residual:
-        blinded = float(payload.get("blinded_cue_residual_gap", 0.0))  # type: ignore[arg-type]
-        if not blinded > residual["cue"] + _GAP_MARGIN:
-            issues.append("blinding does not reopen the gap")
+    blinded = _finite_number(payload["blinded_cue_residual_gap"])
+    if blinded <= residual["cue"] + _GAP_MARGIN:
+        issues.append("blinding does not reopen the gap")
 
     # Precision posterior re-derived from the stored efe rows (never trust the
     # stored q_cue or the monotonicity/concentration flags).
@@ -486,35 +523,35 @@ def validate_payload(payload: dict[str, object]) -> list[str]:
     if not isinstance(prec_rows, list) or not prec_rows:
         issues.append("precision_sweep missing or empty")
     else:
-        try:
-            efe_vals = [float(p["efe"]) for p in policies]
-        except (KeyError, TypeError, ValueError) as exc:
-            return [*issues, f"malformed efe rows: {exc}"]
-        cue_i = names.index("cue") if "cue" in names else 0
-        q_cue_re = [policy_posterior(efe_vals, float(r["gamma"]))[cue_i] for r in prec_rows]
-        if any(abs(q_cue_re[i] - float(prec_rows[i]["q_cue"])) > 1e-9 for i in range(len(q_cue_re))):
+        efe_vals = [efe[name] for name in names]
+        cue_i = names.index("cue")
+        grid = payload["precision_gammas"]
+        gammas = tuple(_finite_number(r["gamma"]) for r in prec_rows)
+        if not isinstance(grid, list) or tuple(map(_finite_number, grid)) != gammas or gammas != _PRECISION_GAMMAS:
+            return [*issues, "precision_sweep does not cover the declared precision grid"]
+        recorded = [_finite_number(r["q_cue"]) for r in prec_rows]
+        q_cue_re = [policy_posterior(efe_vals, gamma)[cue_i] for gamma in gammas]
+        if any(not 0 <= p <= 1 or abs(q - p) > 1e-9 for p, q in zip(recorded, q_cue_re, strict=True)):
             issues.append("precision_sweep q_cue disagrees with re-derived softmax")
         if any(q_cue_re[i] > q_cue_re[i + 1] + 1e-12 for i in range(len(q_cue_re) - 1)):
             issues.append("precision posterior not monotone in gamma")
-        if float(prec_rows[0].get("gamma", -1.0)) == 0.0 and abs(q_cue_re[0] - 1.0 / len(efe_vals)) > 1e-9:
+        if abs(q_cue_re[0] - 1.0 / len(efe_vals)) > 1e-9:
             issues.append("precision posterior not uniform at gamma=0")
         sorted_efe = sorted(efe_vals)
-        if sorted_efe[1] - sorted_efe[0] > 1e-9:  # unique argmin
-            q_lim = policy_posterior(efe_vals, _PRECISION_LIMIT_GAMMA)
-            if abs(q_lim[cue_i] - 1.0) > 1e-9:
-                issues.append("precision posterior does not concentrate on cue at high gamma")
+        q_lim = policy_posterior(efe_vals, _PRECISION_LIMIT_GAMMA)
+        if sorted_efe[1] - sorted_efe[0] <= 1e-9 or abs(q_lim[cue_i] - 1.0) > 1e-9:
+            issues.append("precision posterior does not concentrate on cue at high gamma")
         # Re-derive the blinded-cue non-concentration: a flat-preference blinded cue
         # has efe = H(r) - epistemic(blinded) (epistemic ~0), which is the menu MAX,
         # so its high-precision posterior mass must stay below 0.5.
-        prior_h = float(payload.get("prior_entropy_nats", 0.0))  # type: ignore[arg-type]
-        blinded_eps = float(payload.get("blinded_cue_epistemic_value", 0.0))  # type: ignore[arg-type]
-        blinded_cue_efe = prior_h - blinded_eps
+        blinded_eps = _finite_number(payload["blinded_cue_epistemic_value"])
+        blinded_cue_efe = prior_entropy - blinded_eps
         blinded_menu = [efe_vals[i] for i in range(len(efe_vals)) if i != cue_i] + [blinded_cue_efe]
         if policy_posterior(blinded_menu, _PRECISION_LIMIT_GAMMA)[-1] >= 0.5:
             issues.append("blinded-cue posterior concentrates (re-derived)")
 
     # Stored ok must agree with the re-derived verdict (catches a lying flag).
-    if bool(payload.get("ok")) != (not issues):
+    if payload.get("ok") is not (not issues):
         issues.append("stored ok disagrees with re-derived verdict")
     return issues
 

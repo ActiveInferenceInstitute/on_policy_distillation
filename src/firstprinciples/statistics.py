@@ -80,15 +80,24 @@ def bootstrap_ci(data: Sequence[float], *, n_boot: int = 2000, alpha: float = 0.
 
 
 def cohens_d(a: Sequence[float], b: Sequence[float]) -> float:
-    """Cohen's d effect size (pooled SD) for two independent samples."""
+    """Cohen's d for two independent samples, with the sign of mean(a) - mean(b).
+
+    Equal constants return zero by convention. Distinct constants have no
+    finite standardized difference and return the signed infinite limit.
+    """
     aa, bb = _array(a), _array(b)
     na, nb = aa.size, bb.size
     if na < 2 or nb < 2:
         raise ValueError("Cohen's d requires at least two observations per group")
+    # Repeated decimals can have a tiny spurious variance after rounding the mean.
+    if np.all(aa == aa[0]) and np.all(bb == bb[0]):
+        if aa[0] == bb[0]:
+            return 0.0
+        return float("inf") if aa[0] > bb[0] else float("-inf")
     pooled_var = ((na - 1) * aa.var(ddof=1) + (nb - 1) * bb.var(ddof=1)) / (na + nb - 2)
     pooled_sd = float(np.sqrt(pooled_var))
     if pooled_sd == 0.0:
-        return 0.0
+        raise ValueError("Cohen's d pooled variance underflowed for nonconstant samples")
     return float((aa.mean() - bb.mean()) / pooled_sd)
 
 
@@ -146,7 +155,8 @@ def build_payload(
     entropies recorded by the two-agent classroom rollout (one pair per
     decision). They must come from a generated classroom artifact — this module
     deliberately has no synthetic fallback, so the inferential summary can never
-    describe numbers the classroom did not produce.
+    describe numbers the classroom did not produce. An unbounded effect is
+    serialized as JSON null and fails the finite-effect check.
     """
     teacher = [float(v) for v in teacher_entropy]
     student = [float(v) for v in student_entropy]
@@ -184,7 +194,7 @@ def build_payload(
         "teacher_summary": summarize(teacher).__dict__,
         "student_summary": summarize(student).__dict__,
         "advantage_bootstrap_ci": ci,
-        "cohens_d_student_minus_teacher": effect,
+        "cohens_d_student_minus_teacher": effect if np.isfinite(effect) else None,
         "paired_permutation": permutation,
         "paired_sign_test": sign,
         "ok": ok,
