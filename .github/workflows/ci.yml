@@ -1,9 +1,11 @@
 name: on-policy-distillation-ci
 
+# Heavy release gate: all six arms run on a weekly schedule and manual dispatch
+# only. The bounded advisory pull-request lane lives in pr-advisory.yml.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'  # weekly Monday 05:23 UTC
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,9 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  # The workflow guide keeps one workflow and one job. This job both runs the
-  # release gate and enforces the GNN upstream conformance; the exact name makes
-  # that conformance visible in the check list instead of hiding it in steps.
+  # One heavy job: this job both runs the full release gate and enforces the GNN
+  # upstream conformance; the exact name makes that conformance visible in the
+  # check list instead of hiding it in steps. It stays on the weekly schedule and
+  # workflow_dispatch so the artifact chain and coverage arms never gate PRs.
   #
   # Check steps invoke `scripts/gate.py`, which owns their command argv.
   # `python scripts/gate.py all` runs the same arms in the same order locally.

@@ -53,12 +53,19 @@ fetches the pinned commit/tag and installs `numpy`, `defusedxml`, and `psutil`
 into the upstream interpreter. Both `gnn` and `full` select that checkout
 explicitly, preventing a local `all` run from silently skipping conformance.
 
-The workflow remains one job: key `release-gate`, display name
-`gnn conformance (pinned)`. It performs one `uv sync --locked --extra dev`, then
-invokes the arms. The redundant `uv lock --check`, inline provisioning/JSON
-parsing, and separate version-report step were removed. The arm supplies the
-version summary. The workflow still uses pinned `astral-sh/setup-uv`, not the
-estate `setup-python-uv` composite action.
+The heavy release gate in `.github/workflows/ci.yml` remains one job: key
+`release-gate`, display name `gnn conformance (pinned)`. It runs on a weekly
+schedule (Mondays 05:23 UTC) and `workflow_dispatch`, performs one
+`uv sync --locked --extra dev`, then invokes the arms. The bounded advisory PR
+lane in `.github/workflows/pr-advisory.yml` is the separate job `pr-advisory`
+(display name `PR advisory (lint, docs)`) on `pull_request` and pushes to `main`:
+`lint` and `docs` only, `timeout-minutes: 15`, `enable-cache: true` on
+`setup-uv` with `cache-dependency-glob: uv.lock`, and no `pandoc` install because
+those arms do not run the typography contract. It is intentionally not a
+required check and does not replace the full gate. The redundant
+`uv lock --check`, inline provisioning/JSON parsing, and separate version-report
+step were removed. The arm supplies the version summary. The workflows still use
+pinned `astral-sh/setup-uv`, not the estate `setup-python-uv` composite action.
 
 ## GNN-FEP cutover — adopted
 

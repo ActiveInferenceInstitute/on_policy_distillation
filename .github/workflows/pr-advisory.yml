@@ -1,0 +1,40 @@
+name: on-policy-distillation-pr-advisory
+
+# Bounded, non-required advisory lane for pull requests and pushes to main.
+# It runs only the fast gate arms (`lint`, `docs`); the heavy artifact chain and
+# coverage arms stay in `ci.yml` on a weekly schedule and workflow_dispatch.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Display name is deliberately distinct from the release gate's
+  # "gnn conformance (pinned)" check so it cannot collide with a required context.
+  pr-advisory:
+    name: PR advisory (lint, docs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      # One environment for the fast arms. `--locked` already refuses an
+      # out-of-date uv.lock, so no separate `uv lock --check` step is needed.
+      - run: uv sync --locked --extra dev
+      # Static checks: ruff plus a byte-compile of src, scripts, and tests.
+      # The docs arm (relative links plus documentation-contract tests) does not
+      # run the typography contract, so this lane does not install pandoc.
+      - run: uv run --extra dev python scripts/gate.py lint
+      - run: uv run --extra dev python scripts/gate.py docs
