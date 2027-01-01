@@ -36,6 +36,8 @@ def _fenced_latex(preamble_text: str) -> str:
 
 
 @pytest.mark.render_slow
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_declared_typography_reaches_emitted_tex() -> None:
     """Consumed-inventory gate: every declared typography knob reaches the render.
 

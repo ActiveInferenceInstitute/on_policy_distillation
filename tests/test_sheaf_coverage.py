@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from manuscript.sheaf import (
     build_coverage_matrix,
     classify_cell,
@@ -56,6 +58,8 @@ def test_emit_coverage_artifacts_writes_json_only(tmp_path: Path) -> None:
     assert data.get("sections")
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_run_coverage_pipeline_writes_json_and_png() -> None:
     root = Path(__file__).resolve().parents[1]
     json_out, png_out, page_out = run_coverage_pipeline(root)
@@ -65,6 +69,8 @@ def test_run_coverage_pipeline_writes_json_and_png() -> None:
     assert page_out is not None
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_coverage_json_has_zero_gray_on_clean_tree() -> None:
     root = Path(__file__).resolve().parents[1]
     json_path = emit_coverage_artifacts(root)
@@ -76,6 +82,8 @@ def test_coverage_json_has_zero_gray_on_clean_tree() -> None:
     assert not any(i.level == "error" for i in issues)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_coverage_json_includes_imrad_metadata() -> None:
     root = Path(__file__).resolve().parents[1]
     json_path = emit_coverage_artifacts(root)
@@ -86,6 +94,8 @@ def test_coverage_json_includes_imrad_metadata() -> None:
     assert first.get("depth") == 0
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_write_coverage_page() -> None:
     root = Path(__file__).resolve().parents[1]
     _json_path, _png_path, path = run_coverage_pipeline(root)

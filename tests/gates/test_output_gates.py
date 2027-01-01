@@ -23,6 +23,8 @@ def ensure_gate_artifacts_for(project_root: Path, *relative_paths: str) -> None:
     ensure_gate_artifacts(root)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_validate_outputs_after_analysis() -> None:
     root = Path(__file__).resolve().parents[2]
     from analysis import run_analysis
@@ -142,6 +144,8 @@ def test_validate_outputs_negative_analytical_invariants_fail(project_root: Path
 
 
 @pytest.mark.requires_chain
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_validate_outputs_simulation_invariants_fails_closed_on_missing_block(
     project_root: Path, tmp_path: Path
 ) -> None:
@@ -185,6 +189,8 @@ def test_validate_outputs_simulation_invariants_fails_closed_on_missing_block(
         path.write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_write_invariants_report_preserves_simulation_merge(project_root: Path) -> None:
     from orchestration.analysis import write_invariants_report
 

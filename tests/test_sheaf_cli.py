@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+import pytest
 
 from manuscript.sheaf.cli import build_parser, run_compose_cli
 
@@ -28,10 +31,22 @@ def test_run_compose_cli_validate_only_strict(project_root: Path) -> None:
     assert code == 0
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_run_compose_cli_compose_section(project_root: Path, tmp_path: Path) -> None:
-    code = run_compose_cli(
-        ["--section", "methods_sheaf", "--coverage-json", str(tmp_path / "cov.json")],
-        project_root=project_root,
-    )
-    assert code == 0
-    assert (tmp_path / "cov.json").is_file()
+    composed = project_root / "docs" / "manuscript" / "19_supplement_reproducibility.md"
+    original = composed.read_bytes() if composed.is_file() else None
+    stat = composed.stat() if composed.is_file() else None
+    try:
+        code = run_compose_cli(
+            ["--section", "methods_sheaf", "--coverage-json", str(tmp_path / "cov.json")],
+            project_root=project_root,
+        )
+        assert code == 0
+        assert (tmp_path / "cov.json").is_file()
+    finally:
+        if original is None:
+            composed.unlink(missing_ok=True)
+        else:
+            composed.write_bytes(original)
+            os.utime(composed, (stat.st_atime, stat.st_mtime))

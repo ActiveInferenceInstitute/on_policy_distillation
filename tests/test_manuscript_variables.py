@@ -64,6 +64,8 @@ def test_generate_variables_with_outputs() -> None:
     assert "pymdp_mode" not in vars_
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_invariant_counts_include_simulation_when_merged() -> None:
     root = Path(__file__).resolve().parents[1]
     inv_path = root / "output" / "reports" / "invariants.json"
@@ -90,6 +92,8 @@ def test_invariant_counts_include_simulation_when_merged() -> None:
     assert vars_["invariants_passed"] == expected_passed
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_invariant_counts_fall_back_to_si_invariants(project_root: Path, tmp_path: Path) -> None:
     import json
 
@@ -121,6 +125,8 @@ def test_invariant_counts_fall_back_to_si_invariants(project_root: Path, tmp_pat
         inv_path.write_text(inv_backup.read_text(encoding="utf-8"), encoding="utf-8")
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_ising_mi_saturation_from_sweep() -> None:
     root = Path(__file__).resolve().parents[1]
     import csv
@@ -159,6 +165,7 @@ def test_generate_variables_requires_analysis_outputs(tmp_path: Path) -> None:
 
 
 @pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 @pytest.mark.parametrize("script", ["z_generate_manuscript_variables.py", "inject_variables.py"])
 def test_generate_manuscript_variables_reaches_semantic_fixed_point(project_root: Path, script: str) -> None:
     """The hydration entry point must leave semantic/sheaf validators converged."""
@@ -187,6 +194,8 @@ def test_generate_manuscript_variables_reaches_semantic_fixed_point(project_root
         assert validate_sheaf_track_artifacts(project_root)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_hardcoded_variable_audit_flags_literal_generated_value(project_root: Path) -> None:
     """A generated value typed into source prose must fail the auto-injection audit."""
     from manuscript.hydrate import format_variables

@@ -87,6 +87,8 @@ def test_all_generators_write_png(project_root: Path) -> None:
         _assert_png(path)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_free_energy_grid_matches_ssot(project_root: Path) -> None:
     from analysis import run_analysis
 
@@ -132,6 +134,8 @@ def test_generate_all_figures_complete(project_root: Path) -> None:
     assert any(p.name == "figure_registry.json" for p in paths)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_figure_registry_json_matches_yaml(project_root: Path) -> None:
     from visualizations.figure_registry import write_figure_registry_json
 
@@ -333,6 +337,8 @@ def test_figure_source_map_has_registry_parity_and_data_backing(project_root: Pa
         assert row["caption_claims_ok"] is True
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_visualization_quality_audit_rejects_unregistered_image(project_root: Path) -> None:
     from PIL import Image
     from roadmap_tracks.integration_audit_artifacts import build_visualization_quality_audit
@@ -349,6 +355,8 @@ def test_visualization_quality_audit_rejects_unregistered_image(project_root: Pa
         extra.unlink(missing_ok=True)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_figure_ising_mi_curve_dimensions(project_root: Path) -> None:
     from analysis import run_analysis
 
@@ -594,6 +602,8 @@ def test_caption_claim_source_field_resolution(project_root: Path) -> None:
     assert _caption_claim_fields_resolved([honest], ["output/data/theorem_traceability_matrix.json"], root)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_figure_sheaf_layers_overview_dimensions(project_root: Path) -> None:
     from manuscript.sheaf.coverage import emit_coverage_artifacts
 
@@ -777,6 +787,8 @@ def test_coverage_page_section_figures_registered(project_root: Path) -> None:
     assert refs[0].caption_prefix == ""
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_figure_sheaf_coverage_heatmap_dimensions(project_root: Path) -> None:
     from manuscript.sheaf.coverage import emit_coverage_artifacts
     from visualizations.figures_sheaf import figure_sheaf_coverage_heatmap

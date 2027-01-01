@@ -67,6 +67,7 @@ def test_semantic_certificate_covers_tracks_symbols_and_variables(project_root: 
     } <= set(methods_pymdp["tracks"])
 
 
+@pytest.mark.mutates_artifacts
 def test_semantic_gluing_rejects_wrong_si_ontology(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_semantic_gluing
 
@@ -87,6 +88,7 @@ def test_semantic_gluing_rejects_wrong_si_ontology(project_root: Path) -> None:
         os.utime(ontology_path, (stat.st_atime, stat.st_mtime))
 
 
+@pytest.mark.mutates_artifacts
 def test_semantic_certificate_is_written_as_generated_artifact(project_root: Path) -> None:
     from manuscript.sheaf.semantic import write_semantic_gluing_outputs
 
@@ -107,6 +109,7 @@ def test_semantic_certificate_is_written_as_generated_artifact(project_root: Pat
     assert "si_graph_world_trace" in json.dumps(paths["crosswalk"].read_text(encoding="utf-8"))
 
 
+@pytest.mark.mutates_artifacts
 def test_semantic_gluing_rejects_stale_saved_certificate(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_semantic_gluing, write_semantic_gluing_outputs
 
@@ -125,6 +128,7 @@ def test_semantic_gluing_rejects_stale_saved_certificate(project_root: Path) -> 
     assert any("stale" in issue or "producer" in issue for issue in issues)
 
 
+@pytest.mark.mutates_artifacts
 def test_semantic_gluing_rejects_missing_or_malformed_saved_certificate(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_semantic_gluing, write_semantic_gluing_outputs
 
@@ -150,6 +154,7 @@ def test_semantic_gluing_rejects_missing_or_malformed_saved_certificate(project_
         certificate.write_text(original, encoding="utf-8")
 
 
+@pytest.mark.mutates_artifacts
 def test_dependency_graph_rejects_required_artifact_without_configured_producer(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_configured_artifact_producers
 
@@ -164,6 +169,7 @@ def test_dependency_graph_rejects_required_artifact_without_configured_producer(
     assert any("si_graph_world_summary.json" in issue for issue in issues)
 
 
+@pytest.mark.mutates_artifacts
 def test_dependency_graph_distinguishes_missing_from_unconfigured_existing(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_configured_artifact_producers
 
@@ -181,6 +187,7 @@ def test_dependency_graph_distinguishes_missing_from_unconfigured_existing(proje
         graph_summary.write_text(original, encoding="utf-8")
 
 
+@pytest.mark.mutates_artifacts
 def test_semantic_gluing_rejects_mutated_policy_posterior(project_root: Path) -> None:
     from manuscript.sheaf.semantic import validate_semantic_gluing, write_semantic_gluing_outputs
     from simulation.si_artifacts import write_policy_comparison, write_policy_posterior_grid
@@ -305,6 +312,7 @@ def test_typed_claim_evidence_supports_structured_predicates(tmp_path: Path) -> 
     assert validate_typed_claim_evidence(tmp_path, ledger_path=ledger) is False
 
 
+@pytest.mark.mutates_artifacts
 def test_validate_manuscript_checks_semantic_certificate(project_root: Path) -> None:
     from gates.validation import validate_manuscript
     from manuscript.sheaf.semantic import write_semantic_gluing_certificate

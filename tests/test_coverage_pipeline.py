@@ -25,6 +25,8 @@ def test_compose_then_figures_does_not_reemit_fresh_json(project_root: Path) -> 
     assert json_path.stat().st_mtime == json_mtime_before
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_ensure_coverage_json_only_skips_png_and_page(project_root: Path) -> None:
     json_out, png_out, page_out = ensure_coverage_artifacts(project_root, json_only=True)
     assert json_out.exists()

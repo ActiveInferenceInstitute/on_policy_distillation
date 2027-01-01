@@ -42,6 +42,8 @@ def test_write_belief_trajectory_gif_uses_trace_artifact(tmp_path: Path) -> None
     assert out.suffix == ".gif"
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_simulate_si_graph_world_writes_deterministic_artifacts(project_root: Path) -> None:
     from simulation.graph_world import write_graph_world_summary_path
 

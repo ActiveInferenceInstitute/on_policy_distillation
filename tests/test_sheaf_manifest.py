@@ -229,6 +229,8 @@ def test_strict_validate_fails_on_gray(tmp_path: Path) -> None:
 
 
 @pytest.mark.render_slow
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_group_rows_skip_compose(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     result = compose_all_sections(root, manuscript_dir=tmp_path / "docs" / "manuscript")

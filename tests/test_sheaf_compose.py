@@ -21,6 +21,8 @@ _parse_missing = parse_missing
 
 
 @pytest.mark.render_slow
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_compose_writes_markdown_sections(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     out = tmp_path / "docs" / "manuscript"
@@ -145,6 +147,8 @@ def test_compose_warn_policy_records_issue() -> None:
     assert any(i.code == "missing_track_at_compose" for i in issues)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_compose_single_section_filter(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     result = compose_all_sections(
@@ -264,6 +268,8 @@ def test_full_section_compose_contains_all_markers() -> None:
 
 
 @pytest.mark.render_slow
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_compose_emits_imrad_dividers_and_section_labels(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     out = tmp_path / "docs" / "manuscript"
@@ -277,6 +283,8 @@ def test_compose_emits_imrad_dividers_and_section_labels(tmp_path: Path) -> None
 
 
 @pytest.mark.render_slow
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_composed_methods_sheaf_contains_figure_and_tables(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     out = tmp_path / "docs" / "manuscript"
