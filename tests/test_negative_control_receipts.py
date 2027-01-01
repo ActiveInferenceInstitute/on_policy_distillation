@@ -171,6 +171,33 @@ def _copy_authored(project_root: Path, destination: Path) -> Path:
     return destination
 
 
+def _seed_source_commit(project_root: Path, destination: Path) -> None:
+    """Give an authored copy the real source commit without copying repository history.
+
+    Provenance builders resolve ``git -C <root> rev-parse HEAD`` and fail closed when
+    the commit is missing/unknown. A minimal git dir plus an objects alternate lets the
+    isolated copy report the authentic source commit.
+    """
+    import subprocess
+
+    def _git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(project_root), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    commit = _git("rev-parse", "HEAD")
+    git_dir = Path(_git("rev-parse", "--absolute-git-dir"))
+    copy_git = destination / ".git"
+    (copy_git / "refs" / "heads").mkdir(parents=True, exist_ok=True)
+    (copy_git / "objects" / "info").mkdir(parents=True, exist_ok=True)
+    (copy_git / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (copy_git / "refs" / "heads" / "main").write_text(f"{commit}\n", encoding="utf-8")
+    (copy_git / "objects" / "info" / "alternates").write_text(f"{git_dir / 'objects'}\n", encoding="utf-8")
+
+
 def test_hydration_rechecks_receipt_inputs_before_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from gates.output_checks import validate_outputs
     from roadmap_tracks.negative_controls import adversarial_payload

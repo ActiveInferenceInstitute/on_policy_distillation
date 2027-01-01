@@ -593,16 +593,19 @@ def test_bootstrap_readiness_accepts_only_authentic_unobserved_state(project_roo
     from orchestration.artifact_pipeline import hydrate_manuscript_fixed_point
     from roadmap_tracks.negative_controls import counterexample_payload
     from roadmap_tracks.integration_audit import validate_integration_audit_artifacts
-    from test_negative_control_receipts import _copy_authored
+    from test_negative_control_receipts import _copy_authored, _seed_source_commit
+    from validation_spine import validate_artifact_provenance
 
     ensure_gate_artifacts(project_root)
     root = _copy_authored(project_root, tmp_path / "source")
+    _seed_source_commit(project_root, root)
     shutil.copytree(
         project_root / "output",
         root / "output",
         ignore=shutil.ignore_patterns("negative_control_receipts", ".artifact.lock"),
     )
     hydrate_manuscript_fixed_point(root, require_analysis_outputs=False)
+    assert validate_artifact_provenance(root) == []
     assert counterexample_payload(root)["observed_count"] == 0
     assert _gate_artifacts_ready(root, include_manuscript=True) is True
     strict = validate_outputs(root, only={"counterexample_matrix_schema", "adversarial_audit_schema"})
