@@ -28,6 +28,8 @@ def _run_pipeline_artifacts(root: Path) -> list[Path]:
     return generate_all_figures(root)
 
 
+@pytest.mark.artifact_slow
+@pytest.mark.mutates_artifacts
 def test_analytical_sweep_writes_csv(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     # use project root logic but write under tmp by copying approach

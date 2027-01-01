@@ -49,15 +49,24 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 @pytest.fixture(autouse=True)
 def isolate_mutating_artifact_tests(request: pytest.FixtureRequest):
-    """Prevent artifact mutation tests from reusing stale bootstrap state."""
+    """Isolate live output and bootstrap cache around ``mutates_artifacts`` tests.
+
+    Snapshots ``output/`` before the test and restores it byte-for-byte in a
+    finally block (removing trees created from an absent output dir), so a test
+    that writes live pipeline artifacts cannot leave later chunks/tests reading
+    stale or half-regenerated state. Tracked-file mutations still use their
+    existing per-test restores; the custody lock inode is preserved in place.
+    """
     if request.node.get_closest_marker("mutates_artifacts") is None:
         yield
         return
+    from artifact_fixtures import preserve_live_output
     from gate_support import evict_bootstrap
 
     root = PROJECT_ROOT.resolve()
     evict_bootstrap(root)
     try:
-        yield
+        with preserve_live_output(root):
+            yield
     finally:
         evict_bootstrap(root)
