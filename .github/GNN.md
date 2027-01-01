@@ -2,7 +2,10 @@
 
 `gnn conformance (pinned)` is the display name of the `release-gate` job in
 [`workflows/ci.yml`](workflows/ci.yml). The job key is `release-gate`; the
-workflow name is `on-policy-distillation-ci`.
+workflow name is `on-policy-distillation-ci`. That heavy release gate runs on a
+weekly schedule and `workflow_dispatch`; the advisory PR lane in
+[`workflows/pr-advisory.yml`](workflows/pr-advisory.yml) runs only the `lint`
+and `docs` arms and never runs the `gnn` or `full` arms.
 
 ## The pin
 

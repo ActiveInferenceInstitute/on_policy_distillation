@@ -90,10 +90,17 @@ authoritative. Use [the chunked runner](scripts/run_tests_chunked.py) when
 resource pressure interrupts a single pytest process. The runner exits zero
 only when every chunk passes.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is one job whose
-steps are those arms, after one locked environment (`uv sync --locked --extra
-dev`): `lint`, `docs`, `gnn`, `negative-controls`, `chain`, `full`. Each step
-calls the same gate entry point. The `gnn` arm provisions the revision pinned in
+CI is split into a bounded advisory pull-request lane and the heavy release
+gate. [`.github/workflows/pr-advisory.yml`](.github/workflows/pr-advisory.yml)
+runs on pull requests and pushes to `main` with `lint` and `docs` only, a
+15-minute timeout, uv caching, and no `pandoc` install, under the distinct
+non-required `PR advisory (lint, docs)` check; it does not replace the full gate.
+The release gate ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on
+a weekly schedule and `workflow_dispatch`. It is one job (`release-gate`,
+displayed as `gnn conformance (pinned)`) whose steps are the remaining arms,
+after one locked environment (`uv sync --locked --extra dev`): `lint`, `docs`,
+`gnn`, `negative-controls`, `chain`, `full`. Each step calls the same gate entry
+point. The `gnn` arm provisions the revision pinned in
 [`gnn/upstream.json`](gnn/upstream.json) (public repository, exact SHA) into the
 job-level `ON_POLICY_DISTILLATION_GNN_ROOT` selection, so the coverage gate fails
 instead of skipping the conformance half; what it parses is recorded in
