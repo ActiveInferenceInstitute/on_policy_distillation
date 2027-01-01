@@ -328,7 +328,7 @@ def _qualify_snapshot(work: Path) -> tuple[str, dict[str, list[str]]]:
     if pin != f"leanprover/lean4:v{version}":
         raise ValueError("Lean version disagrees with the package pin")
     _lake(work, "build", "RealIdentity")
-    audit = source + "\nset_option pp.width 1000\n" + _STATEMENT
+    audit = source + "\nset_option format.width 1000\n" + _STATEMENT
     audit += "\n".join(f"#print axioms {name}" for name in _DECLARATIONS) + "\n"
     axioms = _checked_axioms(_lake(work, "env", "lean", "--stdin", source=audit))
     try:
